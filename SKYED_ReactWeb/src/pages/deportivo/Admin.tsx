@@ -906,6 +906,7 @@ function AdminPage() {
   const [eventos, setEventos] = useState<Evento[]>([]);
   // Inscritos y dinero por evento (GET /estadisticas/eventos-deportivos, solo admins).
   const [cifrasEventos, setCifrasEventos] = useState<Record<number, CifrasEventoDeportivo>>({});
+  const [conteosCatalogos, setConteosCatalogos] = useState<Partial<Record<"patrocinadores" | "rutas" | "estaciones" | "asistentes", number>>>({});
   // Evento cuyo resumen (cifras completas) está abierto.
   const [resumenEvento, setResumenEvento] = useState<Evento | null>(null);
   const [kits, setKits] = useState<Kit[]>([]);
@@ -956,6 +957,26 @@ const [pqrTotal, setPqrTotal] = useState(0);
         apiFetch("/estadisticas/eventos-deportivos")
           .then((c) => setCifrasEventos(c?.data ?? {}))
           .catch(() => setCifrasEventos({}));
+      }
+      if (!controlPermisos.esAsistente) {
+        apiFetch("/estadisticas/conteos-deportivos")
+          .then((respuesta) => {
+            const data = respuesta?.data;
+            const claves = ["patrocinadores", "rutas", "estaciones", "asistentes"] as const;
+            if (!data || claves.some((clave) => !Number.isInteger(data[clave]))) {
+              throw new Error("El servidor devolvió conteos de catálogos inválidos.");
+            }
+            setConteosCatalogos({
+              patrocinadores: data.patrocinadores,
+              rutas: data.rutas,
+              estaciones: data.estaciones,
+              asistentes: data.asistentes,
+            });
+          })
+          .catch((error) => {
+            setConteosCatalogos({});
+            notify(error instanceof Error ? error.message : "No se pudieron cargar los conteos del menú.", "error");
+          });
       }
       setKits(k?.data ?? []);
       setPagos(p?.pagos?.data ?? []);
@@ -1207,6 +1228,10 @@ const [pqrTotal, setPqrTotal] = useState(0);
   ];
   const conteosNavegacion: Partial<Record<Section, number>> = {
     eventos: eventos.length,
+    patrocinadores: conteosCatalogos.patrocinadores,
+    rutas: conteosCatalogos.rutas,
+    estaciones: conteosCatalogos.estaciones,
+    asistentes: conteosCatalogos.asistentes,
     pqr: pqrs.filter((p) => p.estado_pqr !== "resuelto" && p.estado_pqr !== "cerrado").length,
     usuarios: usersVisibles.length,
     inscripciones: pagos.length,
