@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import SiteHeader from '../../components/SiteHeader';
 import SiteFooter from '../../components/SiteFooter';
 import VerRutaEvento from '../../components/deportivo/VerRutaEvento';
+import { PatrocinadoresPublico, type ConPatrocinadores } from '../../components/deportivo/PatrocinadoresPublico';
 import { eventoDeportivoService, type EventoDeportivo } from '../../services/deportivoService';
 
 export default function SportEventDetail() {
@@ -57,6 +58,7 @@ export default function SportEventDetail() {
             </div>
           </div>
         </section>
+        <PatrocinadoresPublico patrocinadores={(event as EventoDeportivo & ConPatrocinadores).patrocinadores} />
         <section className="section alt">
           <div className="container grid grid-3">
             <div className="feature"><h3>Requisitos</h3><p>{event.requisitos}</p></div>

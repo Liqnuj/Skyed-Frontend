@@ -63,7 +63,17 @@ import { useAvisos, type Avisar } from "../../components/shared/Avisos";
 import { CargandoPanel, NumeroAnimado } from "../../components/shared/AdminMotion";
 import AdminFooter from "../../components/shared/AdminFooter";
 import { RolesModal, RolesDeUsuario, UsuarioModal, EditarUsuarioModal, puedeEditarUsuario, Avatar, esAdmin, perteneceAlModulo, type UsuarioFila } from "../../components/deportivo/UsuariosAdmin";
-import AdminCatalogos, { EstacionForm, RutaForm, type CatalogoDeportivo, type EventoOpcion, type RutaEvento } from "../../components/deportivo/AdminCatalogos";
+import AdminCatalogos, { EstacionForm, PatrocinadorForm, RutaForm, listarTodo, type CatalogoDeportivo, type EventoOpcion, type Patrocinador, type RutaEvento } from "../../components/deportivo/AdminCatalogos";
+import {
+  AsignacionesPatrocinioEvento,
+  FilaEstacionesEvento,
+  FilaPatrocinadoresEvento,
+  crearEstacionesPendientes,
+  sincronizarPatrocinios,
+  type AsignacionPatrocinio,
+  type EstacionPendiente,
+} from "../../components/deportivo/EventoAsignaciones";
+import { PatrocinadoresCelda, ListaPatrocinadoresEvento, type PatrocinadorDeEvento } from "../../components/deportivo/PatrocinadoresEvento";
 import AsistentesPanel from "../../features/asistentes/AsistentesPanel";
 import { usePermisos } from "../../context/PermisosContext";
 import { primeraSeccionPermitida } from "../../types/permisos";
@@ -128,6 +138,7 @@ type Evento = {
   estado: "activo" | "inactivo" | "inhabilitado" | "finalizado";
   kit?: { id: number; nombre: string } | null;
   categorias?: Categoria[];
+  patrocinadores?: PatrocinadorDeEvento[];
 };
 
 // GET /kits devuelve el modelo tal cual (columnas con sufijo _k).
@@ -376,6 +387,14 @@ function ResumenDeportivo({ evento, cifras, onClose }: { evento: Evento; cifras?
       >
         <BarraProgreso actual={c.kits.entregados} total={c.kits.pedidos} etiqueta="Kits entregados" />
       </Indicador>
+      <Indicador
+        titulo="Patrocinadores"
+        valor={evento.patrocinadores?.length ? plural(evento.patrocinadores.length, "patrocinador", "patrocinadores") : "Sin patrocinadores"}
+        detalle="Con su nivel y lo que aporta cada uno. Para cambiarlos, edita el patrocinador en su sección."
+        ancho
+      >
+        <ListaPatrocinadoresEvento patrocinadores={evento.patrocinadores} />
+      </Indicador>
     </ResumenEventoModal>
   );
 }
@@ -497,7 +516,6 @@ function ImageUploadField({
   return (
     <div
       className={`admin-dropzone ${dragOver ? "is-dragover" : ""} ${uploading ? "is-uploading" : ""}`}
-      title={uploading ? "Subiendo imagen…" : "Seleccionar o arrastrar una imagen"}
       onClick={() => !uploading && inputRef.current?.click()}
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }}
       role="button"
@@ -577,7 +595,7 @@ function Paginador({ actual, ultima, total, onCambiar }: {
 
   return (
     <div role="navigation" aria-label="Paginación" className="adp-barra">
-      <button type="button" className="secondary-btn" title="Ir a la página anterior" disabled={actual <= 1} style={actual <= 1 ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual - 1)}>Anterior</button>
+      <button type="button" className="secondary-btn" disabled={actual <= 1} style={actual <= 1 ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual - 1)}>Anterior</button>
       {numeros.map((n, i) => n === "…"
         ? <span key={`p${i}`} className="adp-puntos" aria-hidden="true">…</span>
         : (
@@ -587,11 +605,10 @@ function Paginador({ actual, ultima, total, onCambiar }: {
             className={n === actual ? "primary-btn" : "secondary-btn"}
             aria-current={n === actual ? "page" : undefined}
             aria-label={`Ir a la página ${n}`}
-            title={`Ir a la página ${n}`}
             onClick={() => onCambiar(n)}
           >{n}</button>
         ))}
-      <button type="button" className="secondary-btn" title="Ir a la página siguiente" disabled={actual >= ultima} style={actual >= ultima ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual + 1)}>Siguiente</button>
+      <button type="button" className="secondary-btn" disabled={actual >= ultima} style={actual >= ultima ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual + 1)}>Siguiente</button>
       <span className="adp-resumen">Mostrando {desde}–{hasta} de {total}</span>
     </div>
   );
@@ -746,7 +763,6 @@ function AdminFotoMenu({
                 type="button"
                 role="menuitem"
                 className="secondary-btn"
-                title="Ver foto de perfil"
                 onClick={() => {
                   setMenu(false);
                   setViendo(true);
@@ -759,7 +775,6 @@ function AdminFotoMenu({
               type="button"
               role="menuitem"
               className="secondary-btn"
-              title={fotoUrl ? "Cambiar foto de perfil" : "Subir foto de perfil"}
               onClick={() => {
                 setMenu(false);
                 onCambiar();
@@ -800,7 +815,6 @@ function AdminFotoMenu({
               <button
                 type="button"
                 className="primary-btn afv-cambiar"
-                title="Cambiar foto de perfil"
                 onClick={() => {
                   setViendo(false);
                   onCambiar();
@@ -1144,10 +1158,10 @@ const [pqrTotal, setPqrTotal] = useState(0);
   if (!autorizadoEnModulo) return <Navigate to="/deportivo" replace />;
   if (controlPermisos.cargando) return <CargandoPanel modulo="deportivo" />;
   if (controlPermisos.errorCarga) {
-    return <main className="deportivo-admin"><section className="admin-card" role="alert"><h1>No se pudieron cargar tus permisos</h1><p>{controlPermisos.errorCarga}</p><button className="primary-btn" title="Volver a cargar tus permisos" onClick={() => void controlPermisos.refrescar()}>Reintentar</button></section></main>;
+    return <main className="deportivo-admin"><section className="admin-card" role="alert"><h1>No se pudieron cargar tus permisos</h1><p>{controlPermisos.errorCarga}</p><button className="primary-btn" onClick={() => void controlPermisos.refrescar()}>Reintentar</button></section></main>;
   }
   if (controlPermisos.esAsistente && !controlPermisos.primeraSeccion) {
-    return <main className="deportivo-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" title="Cerrar sesión" onClick={logout}>Cerrar sesión</button></section></main>;
+    return <main className="deportivo-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" onClick={logout}>Cerrar sesión</button></section></main>;
   }
   if (controlPermisos.esAsistente &&
     (section === "asistentes" || section === "copias" || section === "ajustes" || !controlPermisos.puedeVerSeccion(seccionDelegable(section)))) {
@@ -1245,7 +1259,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
     todos: string,
     opciones: Array<{ value: string; label: string }>,
   ) => (
-    <select className="admin-select" value={value} onChange={e => onChange(e.target.value)} aria-label={label} title={label}>
+    <select className="admin-select" value={value} onChange={e => onChange(e.target.value)} aria-label={label}>
       <option value="">{todos}</option>
       {opciones.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
@@ -1264,7 +1278,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
   );
 
   const filtroEventoSelect = (
-    <select className="admin-select" value={filtroEvento} onChange={e => setFiltroEvento(e.target.value)} aria-label="Filtrar por evento" title="Filtrar por evento">
+    <select className="admin-select" value={filtroEvento} onChange={e => setFiltroEvento(e.target.value)} aria-label="Filtrar por evento">
       <option value="">Todos los eventos</option>
       {eventos.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
     </select>
@@ -1479,7 +1493,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
               )}
             </>}
           >
-            <thead><tr><th>Foto</th><th>Nombre</th><th>Categoría</th><th>Fecha</th><th>Precio</th><th>Cupos</th><th>Inscritos</th><th>Recaudado</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Foto</th><th>Nombre</th><th>Categoría</th><th>Fecha</th><th>Precio</th><th>Cupos</th><th>Inscritos</th><th>Recaudado</th><th>Patrocinadores</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>
               {pagEventos.items.map(e => (
                 <tr key={e.id}>
@@ -1499,8 +1513,9 @@ const [pqrTotal, setPqrTotal] = useState(0);
                   <td>{money(e.precio)}</td>
                   <CeldaCupos disponibles={e.cupos_disponibles} ocupados={cifrasEventos[e.id]?.cupos_ocupados ?? 0} />
                   <CeldasCifrasEvento cifras={cifrasEventos[e.id]} />
+                  <PatrocinadoresCelda patrocinadores={e.patrocinadores} />
                   <td>
-                    {puedeEditar("eventos") && e.estado !== "finalizado" ?                     <select className="admin-select" value={e.estado} onChange={ev => cambiarEstadoEvento(e, ev.target.value as Evento["estado"])} aria-label="Estado del evento" title="Cambiar el estado del evento">
+                    {puedeEditar("eventos") && e.estado !== "finalizado" ? <select className="admin-select" value={e.estado} onChange={ev => cambiarEstadoEvento(e, ev.target.value as Evento["estado"])} aria-label="Estado del evento">
                       <option value="activo">Activo</option>
                       <option value="inactivo">Inactivo</option>
                       <option value="inhabilitado">Inhabilitado</option>
@@ -1524,7 +1539,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
                   </div></td>
                 </tr>
               ))}
-              {!visibleEventos.length && <tr><td colSpan={10}>{eventos.length ? "No hay eventos con estos filtros." : "No hay eventos deportivos."}</td></tr>}
+              {!visibleEventos.length && <tr><td colSpan={11}>{eventos.length ? "No hay eventos con estos filtros." : "No hay eventos deportivos."}</td></tr>}
             </tbody>
           </SectionTable>
           <Paginador actual={pagEventos.actual} ultima={pagEventos.ultima} total={pagEventos.total} onCambiar={irAPagina("eventos")} />
@@ -1541,6 +1556,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
             confirmar={confirmar}
             puedeEditar={puedeEditar("patrocinadores")}
             puedeEliminar={puedeEliminar("patrocinadores")}
+            onCambio={loadAll}
           />
         )}
 
@@ -1581,7 +1597,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
               metodo: filtroMetodoPago || undefined,
             }} onMensaje={notify} />}
             toolbar={<>
-              <select className="admin-select" value={filtroPago} onChange={e => setFiltroPago(e.target.value as typeof filtroPago)} aria-label="Filtrar por estado del pago" title="Filtrar por estado del pago">
+              <select className="admin-select" value={filtroPago} onChange={e => setFiltroPago(e.target.value as typeof filtroPago)} aria-label="Filtrar por estado del pago">
                 <option value="todos">Todos los pagos</option>
                 <option value="pendiente">Pagos por validar</option>
                 <option value="confirmado">Confirmados</option>
@@ -1874,6 +1890,8 @@ const [pqrTotal, setPqrTotal] = useState(0);
           onClose={closeModal}
           notify={notify}
           onKitCreado={kit => setKits(actual => [...actual, kit])}
+          puedePatrocinios={puedeEditar("patrocinadores")}
+          onAsignado={loadAll}
           onSave={async (data, mantenerAbierto, eventoId) => {
             try {
               const id = eventoId ?? editing?.id;
@@ -1993,7 +2011,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
    EVENTOS
 ================================================================ */
 
-function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado }: {
+function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado, puedePatrocinios, onAsignado }: {
   item?: Evento | null;
   kits: Kit[];
   eventos: Evento[];
@@ -2002,10 +2020,25 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
   notify: Avisar;
   /** Un kit creado desde este formulario: se agrega a la lista del panel. */
   onKitCreado: (kit: Kit) => void;
+  /** Si la persona puede administrar patrocinadores, el formulario deja elegirlos o crearlos. */
+  puedePatrocinios: boolean;
+  /** Se llama cuando el evento ya quedó con sus estaciones y patrocinadores, para recargar el panel. */
+  onAsignado: () => Promise<void> | void;
 }) {
   const [creandoKit, setCreandoKit] = useState(false);
   const [creandoRuta, setCreandoRuta] = useState(false);
   const [creandoEstacion, setCreandoEstacion] = useState(false);
+  const [anotandoEstacion, setAnotandoEstacion] = useState(false);
+  const [estacionesPend, setEstacionesPend] = useState<EstacionPendiente[]>([]);
+  const claveEstacion = useRef(0);
+  const [creandoPatrocinador, setCreandoPatrocinador] = useState(false);
+  const [catalogoPatrocinadores, setCatalogoPatrocinadores] = useState<Patrocinador[]>([]);
+  const [cargandoPatrocinadores, setCargandoPatrocinadores] = useState(puedePatrocinios);
+  const [errorPatrocinadores, setErrorPatrocinadores] = useState(false);
+  const [patrociniosTocados, setPatrociniosTocados] = useState(false);
+  const idsOriginalesPatrocinio = useRef<number[]>((item?.patrocinadores ?? []).map(p => p.id));
+  const [asignaciones, setAsignaciones] = useState<AsignacionPatrocinio[]>(() =>
+    (item?.patrocinadores ?? []).map(p => ({ id_p: p.id, nivel: p.nivel ?? "", tipos: p.tipos_aporte ?? [], detalle: p.detalle ?? "" })));
   const [eventoActivo, setEventoActivo] = useState<Evento | null>(item ?? null);
   const [rutas, setRutas] = useState<RutaEvento[]>([]);
   const [cargandoRutas, setCargandoRutas] = useState(true);
@@ -2042,6 +2075,56 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
       ? [{ id: eventoActivo.id, nombre: eventoActivo.nombre, distancia: eventoActivo.distancia }]
       : []),
   ];
+
+  const cargarPatrocinadores = async (): Promise<Patrocinador[]> => {
+    try {
+      const lista = await listarTodo<Patrocinador>("/patrocinadores");
+      setCatalogoPatrocinadores(lista);
+      setErrorPatrocinadores(false);
+      return lista;
+    } catch {
+      setErrorPatrocinadores(true);
+      return catalogoPatrocinadores;
+    } finally {
+      setCargandoPatrocinadores(false);
+    }
+  };
+
+  useEffect(() => {
+    if (puedePatrocinios) void cargarPatrocinadores();
+  }, []);
+
+  const alternarPatrocinador = (id: number) => {
+    setPatrociniosTocados(true);
+    setAsignaciones(actual => actual.some(a => a.id_p === id)
+      ? actual.filter(a => a.id_p !== id)
+      : [...actual, { id_p: id, nivel: "", tipos: [], detalle: "" }]);
+  };
+
+  const cambiarAsignacion = (id: number, cambios: Partial<AsignacionPatrocinio>) => {
+    setPatrociniosTocados(true);
+    setAsignaciones(actual => actual.map(a => (a.id_p === id ? { ...a, ...cambios } : a)));
+    limpiarCampoValidacion(document.querySelector(`[data-validacion="evpat-${id}"]`));
+  };
+
+  // El patrocinador se crea ya (sin evento) y queda marcado; su nivel y aporte se eligen aquí, y se le asigna este evento al guardarlo.
+  const crearPatrocinador = async (datos: Record<string, unknown>) => {
+    const antes = new Set(catalogoPatrocinadores.map(p => p.id_p));
+    try {
+      await apiFetch("/patrocinadores", { method: "POST", body: JSON.stringify(datos) });
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "No se pudo crear el patrocinador.", "error");
+      return false;
+    }
+    const lista = await cargarPatrocinadores();
+    const nuevo = lista.find(p => !antes.has(p.id_p));
+    if (nuevo) {
+      setPatrociniosTocados(true);
+      setAsignaciones(actual => [...actual, { id_p: nuevo.id_p, nivel: "", tipos: [], detalle: "" }]);
+    }
+    notify("Patrocinador creado. Elige su nivel y su aporte en este evento. También aparece en la sección Patrocinadores.");
+    return true;
+  };
 
   // El kit se guarda ya (sin evento) y queda elegido; al guardar el evento se le asigna.
   const crearKit = async (datos: Record<string, unknown>) => {
@@ -2089,12 +2172,21 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
   const submit = async (e: React.FormEvent) => {
     const crearEstacionDespues = accionDespuesDeGuardar.current === "estacion";
     accionDespuesDeGuardar.current = null;
-    const camposAdicionales = form.imagen_e ? [] : [{
-      etiqueta: "Foto del evento",
-      elemento: e.currentTarget.querySelector<HTMLElement>('[data-validacion="imagen-evento"]'),
-    }];
+    const camposAdicionales = [
+      ...(form.imagen_e ? [] : [{
+        etiqueta: "Foto del evento",
+        elemento: e.currentTarget.querySelector<HTMLElement>('[data-validacion="imagen-evento"]'),
+      }]),
+      ...asignaciones
+        .filter(a => !a.nivel || !a.tipos.length)
+        .map(a => ({
+          etiqueta: `Nivel y tipo de aporte de ${catalogoPatrocinadores.find(p => p.id_p === a.id_p)?.nombre_p ?? "un patrocinador"}`,
+          elemento: e.currentTarget.querySelector<HTMLElement>(`[data-validacion="evpat-${a.id_p}"]`),
+        })),
+    ];
     if (!validarFormularioDeportivo(e, notify, camposAdicionales)) return;
 
+    const hayAsignaciones = estacionesPend.length > 0 || (puedePatrocinios && patrociniosTocados);
     setSaving(true);
     const respuesta = await onSave({
       nombre_e: form.nombre_e.trim(),
@@ -2111,7 +2203,29 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
       imagen_e: form.imagen_e,
       id_k: form.id_k ? Number(form.id_k) : null,
       ruta_id_re: Number(form.ruta_id_re),
-    }, crearEstacionDespues, eventoActivo?.id ?? item?.id);
+    }, crearEstacionDespues || hayAsignaciones, eventoActivo?.id ?? item?.id);
+    if (respuesta && hayAsignaciones) {
+      // Las estaciones y los patrocinadores necesitan que el evento ya exista: se asignan ahora.
+      setEventoActivo(respuesta);
+      const errores: string[] = [];
+      if (estacionesPend.length) {
+        const resultado = await crearEstacionesPendientes(respuesta.id, estacionesPend);
+        setEstacionesPend(actual => actual.filter(est => !resultado.creadas.includes(est.clave)));
+        errores.push(...resultado.errores);
+      }
+      if (puedePatrocinios && patrociniosTocados) {
+        const erroresPatrocinio = await sincronizarPatrocinios(respuesta.id, catalogoPatrocinadores, asignaciones, idsOriginalesPatrocinio.current);
+        if (!erroresPatrocinio.length) {
+          idsOriginalesPatrocinio.current = asignaciones.map(a => a.id_p);
+          setPatrociniosTocados(false);
+        }
+        errores.push(...erroresPatrocinio);
+        await cargarPatrocinadores();
+      }
+      await onAsignado();
+      if (errores.length) notify(`El evento se guardó, pero faltó: ${errores.join(" · ")}`, "error");
+      else if (!crearEstacionDespues) onClose();
+    }
     setSaving(false);
     if (crearEstacionDespues && respuesta) {
       setEventoActivo(respuesta);
@@ -2129,7 +2243,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
         </Field>
 
         <Field label="Categoría">
-          <select required value={form.categoria_e} onChange={e => set("categoria_e", e.target.value)} title="Seleccionar categoría del evento">
+          <select required value={form.categoria_e} onChange={e => set("categoria_e", e.target.value)}>
             {CATEGORIAS_EVENTO.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </Field>
@@ -2166,7 +2280,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
 
         <Field label="Kit (opcional)">
           <div className="kit-fila">
-            <select value={form.id_k} onChange={e => set("id_k", e.target.value)} title="Seleccionar kit opcional">
+            <select value={form.id_k} onChange={e => set("id_k", e.target.value)}>
               <option value="">Sin kit</option>
               {kits
                 .filter(k => !k.eventos?.length || k.eventos.some(e => e.id_e === item?.id))
@@ -2181,7 +2295,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
 
         <Field label="Ruta obligatoria">
           <div className="kit-fila">
-            <select required={!item} value={form.ruta_id_re ?? ""} onChange={(e) => set("ruta_id_re", e.target.value)} aria-label="Ruta del evento" title="Seleccionar ruta del evento">
+            <select required={!item} value={form.ruta_id_re ?? ""} onChange={(e) => set("ruta_id_re", e.target.value)} aria-label="Ruta del evento">
               <option value="">{cargandoRutas ? "Cargando rutas…" : "Selecciona una ruta"}</option>
               {rutas.map((ruta) => (
                 <option key={ruta.id_re} value={ruta.id_re}>
@@ -2189,13 +2303,44 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
                 </option>
               ))}
             </select>
-            <button type="button" className="crear-kit-btn" title="Crear una ruta nueva para este evento" onClick={() => setCreandoRuta(true)}>
+            <button type="button" className="crear-kit-btn" onClick={() => setCreandoRuta(true)}>
               <Plus size={15} /> Crear ruta
             </button>
           </div>
           {!cargandoRutas && !rutas.length && <small className="field-hint">No hay rutas disponibles. Crea una ruta para continuar.</small>}
         </Field>
+
+        <Field label="Estaciones (opcional)">
+          <FilaEstacionesEvento
+            pendientes={estacionesPend}
+            hayEvento={!!(eventoActivo ?? item)}
+            onAgregar={() => setAnotandoEstacion(true)}
+            onQuitar={clave => setEstacionesPend(actual => actual.filter(est => est.clave !== clave))}
+          />
+        </Field>
+
+        {puedePatrocinios && (
+          <Field label="Patrocinadores (opcional)">
+            <FilaPatrocinadoresEvento
+              catalogo={catalogoPatrocinadores}
+              cargando={cargandoPatrocinadores}
+              error={errorPatrocinadores}
+              asignaciones={asignaciones}
+              onAlternar={alternarPatrocinador}
+              onCrear={() => setCreandoPatrocinador(true)}
+            />
+          </Field>
+        )}
       </div>
+
+      {puedePatrocinios && (
+        <AsignacionesPatrocinioEvento
+          catalogo={catalogoPatrocinadores}
+          asignaciones={asignaciones}
+          onAlternar={alternarPatrocinador}
+          onCambiar={cambiarAsignacion}
+        />
+      )}
 
       <Field label="Descripción">
         <textarea required rows={3} maxLength={255} value={form.descripcion_e} onChange={e => set("descripcion_e", capitalizeFirst(e.target.value.slice(0, 255)))} />
@@ -2224,7 +2369,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
 
       <div className="modal-actions">
         <button title="Cancelar y cerrar sin guardar" type="button" className="secondary-btn" onClick={onClose}>Cancelar</button>
-        <button type="button" className="secondary-btn" title="Guardar el evento y crear una estación" disabled={saving || cargandoRutas} onClick={() => {
+        <button type="button" className="secondary-btn" disabled={saving || cargandoRutas} onClick={() => {
           accionDespuesDeGuardar.current = "estacion";
           formularioRef.current?.requestSubmit();
         }}>{saving ? "Guardando…" : "Guardar y crear estación"}</button>
@@ -2265,6 +2410,30 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
         setRutas((actuales) => [...actuales.filter((existente) => existente.id_re !== ruta.id_re), ruta]);
         set("ruta_id_re", String(ruta.id_re));
       }}
+    />
+  )}
+  {anotandoEstacion && (
+    <EstacionForm
+      eventos={[{ id: eventoActivo?.id ?? 0, nombre: form.nombre_e.trim() || "Este evento", distancia: form.distancia_e.trim() || eventoActivo?.distancia }]}
+      eventoInicialId={String(eventoActivo?.id ?? 0)}
+      claveBorrador="desde-evento-anotada"
+      onClose={() => setAnotandoEstacion(false)}
+      notify={notify}
+      onSave={async (datos) => {
+        claveEstacion.current += 1;
+        setEstacionesPend(actual => [...actual, { clave: claveEstacion.current, datos }]);
+        notify("Estación anotada. Se crea al guardar el evento.");
+        return true;
+      }}
+    />
+  )}
+  {creandoPatrocinador && (
+    <PatrocinadorForm
+      eventos={[]}
+      ocultarEventos
+      onClose={() => setCreandoPatrocinador(false)}
+      notify={notify}
+      onSave={crearPatrocinador}
     />
   )}
   {creandoEstacion && eventoActivo && (
@@ -2393,7 +2562,7 @@ function CategoriasModal({ evento, onClose, notify, confirmar, permitirEditar, p
           <input required maxLength={50} value={form.nombre_cc} onChange={e => set("nombre_cc", capitalizeFirst(sanitizeText(e.target.value, 50)))} placeholder="Ej. Élite, Master A, Juvenil" />
         </Field>
         <Field label="Género">
-          <select value={form.genero_cc} onChange={e => set("genero_cc", e.target.value)} title="Seleccionar género de la categoría">
+          <select value={form.genero_cc} onChange={e => set("genero_cc", e.target.value)}>
             <option value="mixto">Mixto</option>
             <option value="femenino">Femenino</option>
             <option value="masculino">Masculino</option>
@@ -2648,16 +2817,16 @@ function EntregasKit({ eventos, search, notify }: { eventos: Evento[]; search: s
           rol: rol || undefined,
         }} onMensaje={notify} />}
         toolbar={<>
-          <select className="admin-select" value={estado} onChange={e => setEstado(e.target.value)} aria-label="Filtrar por estado" title="Filtrar por estado">
+          <select className="admin-select" value={estado} onChange={e => setEstado(e.target.value)} aria-label="Filtrar por estado">
             <option value="">Todos los estados</option>
             <option value="pendiente">Pendientes</option>
             <option value="entregado">Entregados</option>
           </select>
-          <select className="admin-select" value={evento} onChange={e => setEvento(e.target.value)} aria-label="Filtrar por evento" title="Filtrar por evento">
+          <select className="admin-select" value={evento} onChange={e => setEvento(e.target.value)} aria-label="Filtrar por evento">
             <option value="">Todos los eventos</option>
             {eventos.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
-          <select className="admin-select" value={rol} onChange={e => setRol(e.target.value)} aria-label="Filtrar por persona" title="Filtrar por tipo de persona">
+          <select className="admin-select" value={rol} onChange={e => setRol(e.target.value)} aria-label="Filtrar por persona">
             <option value="">Titulares e invitados</option>
             <option value="titular">Solo titulares</option>
             <option value="invitado">Solo invitados</option>
@@ -2696,9 +2865,9 @@ function EntregasKit({ eventos, search, notify }: { eventos: Evento[]; search: s
 
       {ultima > 1 && (
         <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 14 }}>
-          <button type="button" className="secondary-btn" title="Ir a la página anterior" disabled={pagina <= 1 || cargando} style={pagina <= 1 ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.max(1, p - 1))}>Anterior</button>
+          <button type="button" className="secondary-btn" disabled={pagina <= 1 || cargando} style={pagina <= 1 ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.max(1, p - 1))}>Anterior</button>
           <span className="filter-count">Página {pagina} de {ultima}</span>
-          <button type="button" className="secondary-btn" title="Ir a la página siguiente" disabled={pagina >= ultima || cargando} style={pagina >= ultima ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.min(ultima, p + 1))}>Siguiente</button>
+          <button type="button" className="secondary-btn" disabled={pagina >= ultima || cargando} style={pagina >= ultima ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.min(ultima, p + 1))}>Siguiente</button>
         </div>
       )}
     </>
@@ -3158,13 +3327,13 @@ function ResultadoModal({ item, eventos, onClose, onSave, notify }: {
       {!item && (
         <div className="form-grid">
           <Field label="Evento">
-            <select required value={eventoId} onChange={e => { setEventoId(e.target.value); set("id_i", ""); set("id_cc", ""); }} title="Seleccionar evento">
+            <select required value={eventoId} onChange={e => { setEventoId(e.target.value); set("id_i", ""); set("id_cc", ""); }}>
               <option value="">Seleccionar…</option>
               {eventos.map(ev => <option key={ev.id} value={ev.id}>{ev.nombre}</option>)}
             </select>
           </Field>
           <Field label="Participante">
-            <select required value={form.id_i} onChange={e => set("id_i", e.target.value)} disabled={!eventoId} title="Seleccionar participante">
+            <select required value={form.id_i} onChange={e => set("id_i", e.target.value)} disabled={!eventoId}>
               <option value="">{eventoId && !inscripciones.length ? "No hay inscritos confirmados" : "Seleccionar…"}</option>
               {inscripciones.map(i => <option key={i.id} value={i.id}>{`${i.usuario?.nombre ?? ""} ${i.usuario?.apellido ?? ""}`.trim()}</option>)}
             </select>
@@ -3180,7 +3349,7 @@ function ResultadoModal({ item, eventos, onClose, onSave, notify }: {
           <input type="number" min="1" inputMode="numeric" value={form.posicion_general_r} onChange={e => set("posicion_general_r", sanitizeInteger(e.target.value, 5))} />
         </Field>
         <Field label="Estado">
-          <select value={form.estado_r} onChange={e => set("estado_r", e.target.value)} title="Seleccionar estado del resultado">
+          <select value={form.estado_r} onChange={e => set("estado_r", e.target.value)}>
             <option value="oficial">Oficial</option>
             <option value="en revision">En revisión</option>
             <option value="descalificado">Descalificado</option>
@@ -3188,7 +3357,7 @@ function ResultadoModal({ item, eventos, onClose, onSave, notify }: {
         </Field>
         {!item && !!categorias.length && <>
           <Field label="Categoría (opcional)">
-            <select value={form.id_cc} onChange={e => set("id_cc", e.target.value)} title="Seleccionar categoría del resultado">
+            <select value={form.id_cc} onChange={e => set("id_cc", e.target.value)}>
               <option value="">Sin categoría</option>
               {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>

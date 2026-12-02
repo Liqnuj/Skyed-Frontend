@@ -1,0 +1,115 @@
+/* "Con el apoyo de": detalle del evento y tarjeta de la lista. */
+.psp-grupo {
+  margin-top: 28px;
+}
+
+.psp-nivel {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.psp-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.psp-tarjeta {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 16px;
+  text-align: center;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+a.psp-tarjeta:hover,
+a.psp-tarjeta:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--accent, currentColor);
+}
+
+.psp-logo {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  background: white;
+  padding: 6px;
+}
+
+.psp-logo--inicial {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--accent, currentColor);
+}
+
+.psp-nombre {
+  overflow-wrap: anywhere;
+}
+
+.psp-aporte,
+.psp-detalle {
+  opacity: 0.75;
+  max-width: 28ch;
+}
+
+/* Cuanto más alto el nivel, más grande el logo. */
+.psp-grupo--oro .psp-tarjeta { min-width: 260px; padding: 22px; }
+.psp-grupo--oro .psp-logo { height: 96px; width: 200px; }
+.psp-grupo--plata .psp-tarjeta { min-width: 220px; }
+.psp-grupo--plata .psp-logo { height: 76px; width: 160px; }
+.psp-grupo--bronce .psp-tarjeta { min-width: 180px; }
+.psp-grupo--bronce .psp-logo { height: 60px; width: 130px; }
+.psp-grupo--aliado .psp-tarjeta { min-width: 140px; padding: 12px; }
+.psp-grupo--aliado .psp-logo { height: 46px; width: 100px; }
+
+/* Fila pequeña de la tarjeta del evento. */
+.psp-mini {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 10px 0;
+}
+
+.psp-mini small {
+  opacity: 0.7;
+}
+
+.psp-mini-logos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.psp-mini .psp-logo {
+  width: 36px;
+  height: 28px;
+  padding: 3px;
+}
+
+.psp-mas {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+@media (max-width: 560px) {
+  .psp-grupo--oro .psp-tarjeta,
+  .psp-grupo--plata .psp-tarjeta {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+}
