@@ -9,7 +9,7 @@ import HomePage from './pages/principal/HomePage';
 import LoginPage from './pages/principal/LoginPage';
 import RegisterPage from './pages/principal/RegisterPage';
 import RecoverPage from './pages/principal/RecoverPage';
-import ProfilePage from './pages/principal/ProfilePage';
+import PerfilRedirect from './components/PerfilRedirect';
 import SportHome from './pages/deportivo/SportHome';
 import SportEvents from './pages/deportivo/SportEvents';
 import SportEventDetail from './pages/deportivo/SportEventDetail';
@@ -65,7 +65,7 @@ function App(){
             <Route path="/login" element={<LoginPage/>}/>
             <Route path="/registro" element={<RegisterPage/>}/>
             <Route path="/recuperar" element={<RecoverPage/>}/>
-            <Route path="/perfil" element={<ProfilePage/>}/>
+            <Route path="/perfil" element={<PerfilRedirect/>}/>
             
             <Route path="/deportivo" element={<SportHome/>}/>
             <Route path="/deportivo/eventos" element={<SportEvents/>}/>

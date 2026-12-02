@@ -37,6 +37,7 @@
 .mod-social .ns-accent { color: var(--accent); }
 .mod-social.dark-mode .pf-stat-row b { color: #fff; }
 .mod-social.dark-mode .pf-stat-row b.ns-accent { color: var(--gold-light); }
+.mod-social.dark-mode .pf-stat-row .pf-label { color: rgba(255, 255, 255, .75); }
 
 .mod-social .ns-links { display: flex; flex-direction: column; gap: .15rem; padding: .5rem; }
 .mod-social .ns-links a {
