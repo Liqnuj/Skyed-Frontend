@@ -1,0 +1,236 @@
+/* Sección "Reportes" del panel Social. Usa las variables --admin-* del panel,
+   así hereda el modo oscuro y el color de acento. */
+.social-admin .rp-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 62ch;
+  margin: 6px 0 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.social-admin .rp-intro svg { flex: none; margin-top: 2px; color: var(--admin-ink); }
+
+.social-admin .rp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.social-admin .rp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 20px;
+}
+.social-admin .rp-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--admin-accent) 12%, var(--admin-surface));
+  color: var(--admin-ink);
+}
+.social-admin .rp-card h3 {
+  margin: 2px 0 0;
+  color: var(--admin-text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.social-admin .rp-pregunta {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.social-admin .rp-cruza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.social-admin .rp-cruza li {
+  padding: 3px 10px;
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  font-size: 12px;
+}
+.social-admin .rp-accion {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* El menú de exportar se abre alineado a la izquierda del botón y el
+   componente lo corre si se saldría de la pantalla. */
+.social-admin .rp-card .export-panel { left: 0; right: auto; }
+.social-admin .rp-card:has(.export-panel) { position: relative; z-index: 30; }
+
+/* ---------- Pestañas ---------- */
+.social-admin .rp-tabs {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  background: var(--admin-surface-2);
+}
+.social-admin .rp-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.social-admin .rp-tabs button.activa {
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  box-shadow: 0 1px 4px rgba(20, 10, 40, 0.18);
+}
+
+/* ---------- Historial ---------- */
+.social-admin .rp-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.social-admin .rp-filtros select,
+.social-admin .rp-filtros input {
+  height: 38px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+}
+.social-admin .rp-buscar {
+  position: relative;
+  flex: 1 1 220px;
+}
+.social-admin .rp-buscar svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--admin-muted);
+}
+.social-admin .rp-buscar input { width: 100%; padding-left: 34px; box-sizing: border-box; }
+.social-admin .rp-fecha {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--admin-muted);
+}
+.social-admin .rp-limpiar {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.social-admin .rp-lista { display: flex; flex-direction: column; gap: 10px; }
+.social-admin .rp-lista[aria-busy="true"] { opacity: 0.65; }
+.social-admin .rp-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-surface);
+}
+.social-admin .rp-formato {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.social-admin .rp-formato.pdf { background: color-mix(in srgb, #e5484d 14%, var(--admin-surface)); color: #e5484d; }
+.social-admin .rp-formato.xlsx { background: color-mix(in srgb, #2f9e63 14%, var(--admin-surface)); color: #2f9e63; }
+.social-admin .rp-fila-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.social-admin .rp-fila-main strong { color: var(--admin-text); font-size: 14.5px; }
+.social-admin .rp-quien { color: var(--admin-text); font-size: 13px; overflow-wrap: anywhere; }
+.social-admin .rp-filtros-usados { color: var(--admin-muted); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.social-admin .rp-fila-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--admin-muted);
+  font-size: 12.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+.social-admin .rp-fila-meta span:first-child { color: var(--admin-text); font-weight: 600; }
+.social-admin .rp-vacio, .social-admin .rp-cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  border: 1px dashed var(--admin-line);
+  border-radius: 14px;
+  color: var(--admin-muted);
+  text-align: center;
+}
+.social-admin .rp-vacio p { margin: 0; }
+.social-admin .rp-error { color: #e5484d; font-size: 13.5px; }
+.social-admin .rp-paginas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+.social-admin .rp-paginas button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--admin-line);
+  border-radius: 50%;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  cursor: pointer;
+}
+.social-admin .rp-paginas button:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 640px) {
+  .social-admin .rp-fila { grid-template-columns: auto minmax(0, 1fr); }
+  .social-admin .rp-fila-meta { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; text-align: left; flex-wrap: wrap; white-space: normal; }
+}

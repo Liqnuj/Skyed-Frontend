@@ -2959,3 +2959,44 @@
   .mod-social .pfg { --g-vidrio: rgba(255, 255, 255, .92); --g-vidrio-2: rgba(255, 255, 255, .85); }
   .mod-social.dark-mode .pfg { --g-vidrio: rgba(45, 20, 84, .92); --g-vidrio-2: rgba(26, 10, 46, .9); }
 }
+
+
+/* ===== Comprobante de reserva (botón de descarga en el detalle) ===== */
+.mod-social .pf-voucher {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .4rem;
+  margin-top: 1rem;
+}
+.mod-social .pf-voucher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .65rem 1.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: calc(.9rem * var(--fs-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+.mod-social .pf-voucher-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 20px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.mod-social .pf-voucher-btn:disabled { opacity: .7; cursor: progress; }
+.mod-social .pf-voucher-btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+.mod-social .pf-voucher-btn .ti { font-size: 1.15em; }
+.mod-social .pf-voucher-spin { animation: pf-voucher-giro .9s linear infinite; }
+@keyframes pf-voucher-giro { to { transform: rotate(360deg); } }
+.mod-social .pf-voucher-error { margin: 0; color: #c0293b; font-size: calc(.82rem * var(--fs-scale, 1)); }
+.mod-social.dark-mode .pf-voucher-error { color: #f19ac0; }
+@media (prefers-reduced-motion: reduce) { .mod-social .pf-voucher-spin { animation: none; } }

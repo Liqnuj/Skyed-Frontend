@@ -1,0 +1,16 @@
+/* Botones de documentos (comprobante / constancia) en el detalle de una inscripción */
+.doc-insc { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.doc-insc__titulo { margin: 0 0 .75rem; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.doc-insc__botones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.doc-insc__btn {
+  display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.1rem; border-radius: 12px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, #2c9caf 55%, transparent);
+  background: color-mix(in srgb, #2c9caf 14%, transparent); color: inherit; font-weight: 700; font-size: .9rem;
+}
+.doc-insc__btn--alt { border-color: color-mix(in srgb, currentColor 22%, transparent); background: transparent; }
+.doc-insc__btn:hover:not(:disabled) { background: color-mix(in srgb, #2c9caf 26%, transparent); }
+.doc-insc__btn:disabled { opacity: .65; cursor: progress; }
+.doc-insc__giro { animation: doc-insc-giro .8s linear infinite; }
+.doc-insc__error { margin: .6rem 0 0; color: #ef4444; font-size: .85rem; }
+@keyframes doc-insc-giro { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .doc-insc__btn { width: 100%; justify-content: center; } }

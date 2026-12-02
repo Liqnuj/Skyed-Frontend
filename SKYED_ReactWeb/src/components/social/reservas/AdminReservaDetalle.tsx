@@ -20,6 +20,7 @@ import {
   FECHA_TIPO_LABEL,
   fechaCorta,
 } from '../../../utils/reservasAdmin';
+import { usePermisos } from '../../../context/PermisosContext';
 import '../../../styles/social/reservasDetalle.css';
 
 interface Props {
@@ -224,11 +225,17 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
     setInicial(JSON.stringify(f));
   }, []);
 
+  const { puede } = usePermisos();
+  const puedeEditar = puede('reservas', 'editar');
+  const puedeEliminar = puede('reservas', 'eliminar');
+
   const cargar = useCallback(async () => {
     setError('');
     try {
       // Abrir la reserva la pasa de "Nueva" a "En revisión" (queda en el historial).
-      try { await reservaService.abrir(id); } catch { /* si ya está cerrada o no aplica, se sigue */ }
+      // Un asistente que solo puede ver no la abre (el backend lo rechazaría).
+      try { if (puedeEditar) await reservaService.abrir(id); } catch { /* si ya está cerrada o no aplica, se sigue */ }
+
       const res = await reservaService.detalle(id);
       aplicar(res.reserva, res.meta);
     } catch (e) {
@@ -236,7 +243,7 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
     } finally {
       setCargando(false);
     }
-  }, [id, aplicar]);
+  }, [id, aplicar, puedeEditar]);
 
   useEffect(() => {
     setCargando(true);
@@ -250,7 +257,9 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
   }, [cargar]);
 
   const sucio = !!form && JSON.stringify(form) !== inicial;
-  const cerrada = reserva ? reserva.estado_rese === 'cancelada' || reserva.estado_rese === 'completada' : false;
+  const reservaCerrada = reserva ? reserva.estado_rese === 'cancelada' || reserva.estado_rese === 'completada' : false;
+  // Para los controles de edición: cerrada o asistente con permiso solo de lectura.
+  const cerrada = reservaCerrada || !puedeEditar;
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
 
@@ -389,7 +398,7 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
           <div className="det-chips">
             <span className={`admin-badge ${meta.estado_visual}`}>{ESTADO_VISUAL_LABEL[meta.estado_visual]}</span>
             <span className="det-chip">Estado: {ESTADO_RESE_LABEL[reserva.estado_rese]}</span>
-            {g && !cerrada && <span className="det-chip">Etapa: {ETAPA_LABEL[g.etapa_gestion]}</span>}
+            {g && !reservaCerrada && <span className="det-chip">Etapa: {ETAPA_LABEL[g.etapa_gestion]}</span>}
             <span className={`det-chip fecha-${fe.tipo}`}>
               {fechaCorta(fe.inicio)}{fe.fin !== fe.inicio ? ` – ${fechaCorta(fe.fin)}` : ''} · {FECHA_TIPO_LABEL[fe.tipo]}{fe.aproximada ? ' (aproximada)' : ''}
             </span>
@@ -397,7 +406,8 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
         </div>
       </div>
 
-      {cerrada && <div className="det-aviso">Esta reserva está {reserva.estado_rese === 'cancelada' ? 'cancelada' : 'completada'}: ya no se puede modificar. Puedes consultar todo su historial.</div>}
+      {reservaCerrada && <div className="det-aviso">Esta reserva está {reserva.estado_rese === 'cancelada' ? 'cancelada' : 'completada'}: ya no se puede modificar. Puedes consultar todo su historial.</div>}
+      {!reservaCerrada && !puedeEditar && <div className="det-aviso">Tu acceso a reservas es de solo lectura: puedes consultar el detalle, pero no modificarlo.</div>}
 
       {!cerrada && (
         <div className="admin-card det-acciones">
@@ -487,7 +497,25 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
                 <Campo etiqueta="Responsable">
                   <select value={form.id_responsable} onChange={(e) => set('id_responsable', e.target.value)}>
                     <option value="">Sin asignar</option>
-                    {responsables.map((r) => <option key={r.id_u} value={r.id_u}>{r.nombre_u} {r.apellido_u}</option>)}
+                    {/* Responsable actual que ya no está disponible (p. ej. un asistente desactivado). */}
+                    {form.id_responsable && !responsables.some((r) => String(r.id_u) === form.id_responsable) && (
+                      <option value={form.id_responsable}>
+                        {g?.responsable ? `${g.responsable.nombre_u} ${g.responsable.apellido_u}` : 'Responsable actual'} (ya no disponible)
+                      </option>
+                    )}
+                    <optgroup label="Administradores">
+                      {responsables.filter((r) => r.tipo !== 'asistente').map((r) => (
+                        <option key={r.id_u} value={r.id_u}>{r.nombre_u} {r.apellido_u}</option>
+                      ))}
+                    </optgroup>
+                    {responsables.some((r) => r.tipo === 'asistente') && (
+                      <optgroup label="Asistentes">
+                        {responsables.filter((r) => r.tipo === 'asistente').map((r) => (
+                          <option key={r.id_u} value={r.id_u}>{r.nombre_u} {r.apellido_u}</option>
+                        ))}
+                      </optgroup>
+                    )}
+
                   </select>
                 </Campo>
                 <Campo etiqueta="Lugar / ambiente">
@@ -634,7 +662,7 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
                   >
                     {Object.entries(SERVICIO_ESTADO_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
-                  {!cerrada && <button type="button" className="table-action" title="Quitar" disabled={ocupado} onClick={() => void quitarServicio(s)}><Trash2 size={14} /></button>}
+                  {!cerrada && puedeEliminar && <button type="button" className="table-action" title="Quitar" disabled={ocupado} onClick={() => void quitarServicio(s)}><Trash2 size={14} /></button>}
                 </li>
               ))}
               {!reserva.servicios.length && <li className="det-vacio">Sin servicios.</li>}

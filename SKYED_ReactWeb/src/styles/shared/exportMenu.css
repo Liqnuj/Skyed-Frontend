@@ -24,6 +24,20 @@
   background: var(--admin-surface);
   color: var(--admin-text);
   box-shadow: 0 18px 40px -16px rgba(20, 10, 40, 0.35);
+  box-sizing: border-box;
+}
+
+/* Cuando abajo no hay espacio, el panel se abre hacia arriba. */
+.export-panel--arriba {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.export-filtros select,
+.export-filtros input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .export-filtros {
@@ -34,6 +48,7 @@
 }
 
 .export-filtros label {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;

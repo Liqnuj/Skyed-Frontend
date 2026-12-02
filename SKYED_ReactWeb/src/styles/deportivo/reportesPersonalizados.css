@@ -1,0 +1,227 @@
+/* Sección "Reportes" del panel Deportivo. Usa las variables --admin-* del panel,
+   así hereda el color de acento y el tema. */
+.deportivo-admin .rp-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 62ch;
+  margin: 6px 0 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.deportivo-admin .rp-intro svg { flex: none; margin-top: 2px; color: var(--admin-accent); }
+
+.deportivo-admin .rp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.deportivo-admin .rp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 20px;
+}
+.deportivo-admin .rp-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--admin-accent) 14%, var(--admin-surface));
+  color: var(--admin-accent);
+}
+.deportivo-admin .rp-card h3 {
+  margin: 2px 0 0;
+  color: var(--admin-text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.deportivo-admin .rp-pregunta {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.deportivo-admin .rp-cruza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deportivo-admin .rp-cruza li {
+  padding: 3px 10px;
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  font-size: 12px;
+}
+.deportivo-admin .rp-accion {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* El menú de exportar se abre alineado a la izquierda del botón y el
+   componente lo corre si se saldría de la pantalla. */
+.deportivo-admin .rp-card .export-panel { left: 0; right: auto; }
+.deportivo-admin .rp-card:has(.export-panel) { position: relative; z-index: 30; }
+
+/* ---------- Pestañas ---------- */
+.deportivo-admin .rp-tabs {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  background: var(--admin-surface-2);
+}
+.deportivo-admin .rp-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.deportivo-admin .rp-tabs button.activa {
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  box-shadow: 0 1px 4px rgba(9, 29, 54, 0.16);
+}
+
+/* ---------- Historial ---------- */
+.deportivo-admin .rp-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.deportivo-admin .rp-filtros select,
+.deportivo-admin .rp-filtros input {
+  height: 38px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+}
+.deportivo-admin .rp-buscar { position: relative; flex: 1 1 220px; }
+.deportivo-admin .rp-buscar svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--admin-muted);
+}
+.deportivo-admin .rp-buscar input { width: 100%; padding-left: 34px; box-sizing: border-box; }
+.deportivo-admin .rp-fecha {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--admin-muted);
+}
+.deportivo-admin .rp-limpiar {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deportivo-admin .rp-lista { display: flex; flex-direction: column; gap: 10px; }
+.deportivo-admin .rp-lista[aria-busy="true"] { opacity: 0.65; }
+.deportivo-admin .rp-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-surface);
+}
+.deportivo-admin .rp-formato { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+.deportivo-admin .rp-formato.pdf { background: color-mix(in srgb, #e5484d 14%, var(--admin-surface)); color: #e5484d; }
+.deportivo-admin .rp-formato.xlsx { background: color-mix(in srgb, #2f9e63 14%, var(--admin-surface)); color: #2f9e63; }
+.deportivo-admin .rp-fila-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.deportivo-admin .rp-fila-main strong { color: var(--admin-text); font-size: 14.5px; }
+.deportivo-admin .rp-quien { color: var(--admin-text); font-size: 13px; overflow-wrap: anywhere; }
+.deportivo-admin .rp-filtros-usados { color: var(--admin-muted); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.deportivo-admin .rp-fila-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--admin-muted);
+  font-size: 12.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+.deportivo-admin .rp-fila-meta span:first-child { color: var(--admin-text); font-weight: 600; }
+.deportivo-admin .rp-vacio, .deportivo-admin .rp-cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  border: 1px dashed var(--admin-line);
+  border-radius: 14px;
+  color: var(--admin-muted);
+  text-align: center;
+}
+.deportivo-admin .rp-vacio p { margin: 0; }
+.deportivo-admin .rp-error { color: #e5484d; font-size: 13.5px; }
+.deportivo-admin .rp-paginas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+.deportivo-admin .rp-paginas button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--admin-line);
+  border-radius: 50%;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  cursor: pointer;
+}
+.deportivo-admin .rp-paginas button:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 640px) {
+  .deportivo-admin .rp-fila { grid-template-columns: auto minmax(0, 1fr); }
+  .deportivo-admin .rp-fila-meta { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; text-align: left; flex-wrap: wrap; white-space: normal; }
+}

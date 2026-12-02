@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import jsQR from "jsqr";
+import ReportesPersonalizadosDeportivo from "../../components/deportivo/ReportesPersonalizadosDeportivo";
+
 import ExportMenu from "../../components/shared/ExportMenu";
 import {
   ArrowLeft,
@@ -97,12 +99,14 @@ type Section =
   | "kits"
   | "pqr"
   | "usuarios"
+  | "reportes"
   | "asistentes"
   | "copias"
   | "ajustes"
   | "ayuda";
 
-const SECCIONES: Section[] = ["inicio", "eventos", "patrocinadores", "rutas", "estaciones", "inscripciones", "acceso", "resultados", "kits", "pqr", "usuarios", "copias", "asistentes", "ajustes", "ayuda"];
+const SECCIONES: Section[] = ["inicio", "eventos", "patrocinadores", "rutas", "estaciones", "inscripciones", "acceso", "resultados", "kits", "pqr", "usuarios", "reportes", "copias",
+ "asistentes", "ajustes", "ayuda"];
 
 const seccionDelegable = (seccion: string) =>
   seccion === "patrocinadores" || seccion === "rutas" || seccion === "estaciones"
@@ -1025,7 +1029,8 @@ const [pqrTotal, setPqrTotal] = useState(0);
 
   useEffect(() => {
     if (!controlPermisos.cargando && controlPermisos.esAsistente &&
-      (!controlPermisos.puedeVerSeccion(section) || section === "asistentes" || section === "copias" || section === "ajustes")) {
+      (!controlPermisos.puedeVerSeccion(section) || section === "asistentes" || section === "copias" || section === "ajustes" || section === "reportes")) {
+
       const primera = controlPermisos.primeraSeccion ?? primeraSeccionPermitida("deportivo", controlPermisos.permisos);
       const primeraDelPanel = SECCIONES.find((key) => key === primera);
       if (primeraDelPanel) selectSection(primeraDelPanel);
@@ -1164,11 +1169,13 @@ const [pqrTotal, setPqrTotal] = useState(0);
     return <main className="deportivo-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" onClick={logout}>Cerrar sesión</button></section></main>;
   }
   if (controlPermisos.esAsistente &&
-    (section === "asistentes" || section === "copias" || section === "ajustes" || !controlPermisos.puedeVerSeccion(seccionDelegable(section)))) {
+    (section === "asistentes" || section === "copias" || section === "ajustes" || section === "reportes" || !controlPermisos.puedeVerSeccion(seccionDelegable(section)))) {
+
     return <CargandoPanel modulo="deportivo" />;
   }
   const seccionesPanel = controlPermisos.esAsistente
-    ? SECCIONES.filter((key) => key !== "asistentes" && key !== "copias" && key !== "ajustes" && controlPermisos.puedeVerSeccion(seccionDelegable(key)))
+    ? SECCIONES.filter((key) => key !== "asistentes" && key !== "copias" && key !== "ajustes" && key !== "reportes" && controlPermisos
+.puedeVerSeccion(seccionDelegable(key)))
     : SECCIONES;
 
   const sectionMeta: Record<Section, { label: string; icon: any }> = {
@@ -1183,7 +1190,9 @@ const [pqrTotal, setPqrTotal] = useState(0);
     kits: { label: "Kits", icon: Package },
     pqr: { label: "PQRS", icon: MessageSquareText },
     usuarios: { label: "Usuarios", icon: Users },
-    asistentes: { label: "Asistentes", icon: UserPlus },
+    reportes: { label: "Reportes", icon: BarChart3 },
+    asistentes:
+ { label: "Asistentes", icon: UserPlus },
     copias: { label: "Copias de seguridad", icon: DatabaseBackup },
     ajustes: { label: "Ajustes", icon: Settings },
     ayuda: { label: "Administrar ayuda", icon: LifeBuoy },
@@ -1191,7 +1200,8 @@ const [pqrTotal, setPqrTotal] = useState(0);
 
   const gruposNavegacion: Array<{ titulo: string; secciones: Section[] }> = [
     { titulo: "PRINCIPAL", secciones: ["inicio", "eventos", "usuarios", "inscripciones"] },
-    { titulo: "GESTIÓN", secciones: ["acceso", "kits", "patrocinadores", "resultados", "pqr"] },
+    { titulo: "GESTIÓN", secciones: ["acceso", "kits", "patrocinadores", "resultados", "pqr", "reportes"] },
+
     { titulo: "LOGÍSTICA", secciones: ["rutas", "estaciones"] },
     { titulo: "CUENTA", secciones: ["asistentes", "copias", "ajustes", "ayuda"] },
   ];
@@ -1777,7 +1787,12 @@ const [pqrTotal, setPqrTotal] = useState(0);
           </>
         )}
 
+        {section === "reportes" && (
+          <ReportesPersonalizadosDeportivo eventos={eventos} notify={notify} />
+        )}
+
         {section === "copias" && (
+
           <CopiasSeguridad modulo="deportivo" notify={notify} confirmar={confirmar} />
         )}
 
