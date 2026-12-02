@@ -168,7 +168,7 @@ export default function AdminReservasLista({ tipos, ambientes, onChanged, notify
 
         <select className="admin-select" value={filtros.id_responsable ?? ''} onChange={(e) => set('id_responsable', e.target.value ? Number(e.target.value) : '')} aria-label="Responsable">
           <option value="">Todos los responsables</option>
-          {responsables.map((r) => <option key={r.id_u} value={r.id_u}>{`${r.nombre_u} ${r.apellido_u}`}</option>)}
+{responsables.map((r) => <option key={r.id_u} value={r.id_u}>{`${r.nombre_u} ${r.apellido_u}${r.tipo === 'asistente' ? ' · Asistente' : ''}`}</option>)}
         </select>
 
         <label className="resx-fecha">Desde

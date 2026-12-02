@@ -274,6 +274,8 @@ export interface ResponsableReserva {
   id_u: number;
   nombre_u: string;
   apellido_u: string;
+  /** Administrador social o asistente activo del equipo. */
+  tipo?: 'administrador' | 'asistente';
 }
 
 

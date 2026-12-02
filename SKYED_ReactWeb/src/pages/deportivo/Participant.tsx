@@ -4,6 +4,8 @@ import QRCode from 'qrcode';
 import Protected from '../../components/Protected';
 import SportWrapper from '../../components/deportivo/SportWrapper';
 import CodigoCopiable from '../../components/deportivo/CodigoCopiable';
+import DocumentosInscripcion from '../../components/deportivo/DocumentosInscripcion';
+
 import { useAuth } from '../../context/AuthContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useBloquearScroll } from '../../hooks/useBloquearScroll';
@@ -2173,7 +2175,9 @@ function DetalleInscripcion({
             </div>
           </>
         )}
+        <DocumentosInscripcion id={insc.id} estado={insc.estado} conResultadoOficial={insc.resultado?.estado === 'oficial'} />
         {((insc.qr?.codigo && !verQr) || onCancelar) && (
+
           <div
             style={{
               marginTop: '1.5rem',

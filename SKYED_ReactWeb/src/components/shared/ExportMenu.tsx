@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { apiDownload } from "../../services/api";
 import type { ParamsDescarga } from "../../services/api";
@@ -21,6 +21,8 @@ type Props = {
   filtros?: ExportFiltro[];
   /** Para mostrar avisos (el panel usa un "toast"). */
   onMensaje?: Avisar;
+  /** Se llama cuando la descarga terminó bien (por ejemplo, para refrescar un historial). */
+  onDescargado?: () => void;
 };
 
 const sello = () => {
@@ -29,11 +31,37 @@ const sello = () => {
   return `${d.getFullYear()}${dos(d.getMonth() + 1)}${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}`;
 };
 
-export default function ExportMenu({ ruta, archivo, params = {}, filtros = [], onMensaje }: Props) {
+export default function ExportMenu({ ruta, archivo, params = {}, filtros = [], onMensaje, onDescargado }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [cargando, setCargando] = useState<"pdf" | "xlsx" | null>(null);
   const [extra, setExtra] = useState<Record<string, string>>({});
   const raiz = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Mantiene el panel dentro de la pantalla: lo corre a un lado si se saldría
+  // y lo abre hacia arriba si abajo no hay espacio.
+  useLayoutEffect(() => {
+    if (!abierto) return;
+    const acomodar = () => {
+      const el = panel.current;
+      const boton = raiz.current;
+      if (!el || !boton) return;
+      el.style.transform = "";
+      el.classList.remove("export-panel--arriba");
+      const margen = 12;
+      const r = el.getBoundingClientRect();
+      let dx = 0;
+      if (r.right > window.innerWidth - margen) dx = window.innerWidth - margen - r.right;
+      if (r.left + dx < margen) dx = margen - r.left;
+      if (dx !== 0) el.style.transform = `translateX(${Math.round(dx)}px)`;
+      const b = boton.getBoundingClientRect();
+      const falta = r.bottom > window.innerHeight - margen;
+      if (falta && b.top - r.height - 8 > margen) el.classList.add("export-panel--arriba");
+    };
+    acomodar();
+    window.addEventListener("resize", acomodar);
+    return () => window.removeEventListener("resize", acomodar);
+  }, [abierto]);
 
   // Cierra al hacer clic fuera o con Escape.
   useEffect(() => {
@@ -63,6 +91,7 @@ export default function ExportMenu({ ruta, archivo, params = {}, filtros = [], o
       enlace.remove();
       URL.revokeObjectURL(url);
       onMensaje?.(formato === "pdf" ? "Reporte PDF generado" : "Reporte Excel generado");
+      onDescargado?.();
       setAbierto(false);
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : "No se pudo generar el reporte.";
@@ -86,7 +115,7 @@ export default function ExportMenu({ ruta, archivo, params = {}, filtros = [], o
       </button>
 
       {abierto && (
-        <div className="export-panel" role="menu">
+        <div className="export-panel" role="menu" ref={panel}>
           {filtros.length > 0 && (
             <div className="export-filtros">
               {filtros.map((f) => (

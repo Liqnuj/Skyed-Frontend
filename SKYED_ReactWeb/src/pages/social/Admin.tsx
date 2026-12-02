@@ -62,6 +62,7 @@ import AdminReservaDetalle from "../../components/social/reservas/AdminReservaDe
 import AdminCalendarioReservas from "../../components/social/reservas/AdminCalendarioReservas";
 import { ESTADO_VISUAL_LABEL, FECHA_TIPO_LABEL, fechaCorta } from "../../utils/reservasAdmin";
 import PqrGestion from "../../components/social/pqr/AdminPqrManager";
+import ReportesPersonalizados from "../../components/social/reportes/ReportesPersonalizados";
 import { UsuarioModal, EditarUsuarioModal, RolesModal, puedeEditarUsuario, RolesDeUsuario, Avatar, esSuperAdminRoles, perteneceAlModulo, type UsuarioFila } from "../../components/deportivo/UsuariosAdmin";
 import { usePermisos } from "../../context/PermisosContext";
 import { primeraSeccionPermitida } from "../../types/permisos";
@@ -76,11 +77,12 @@ type Section =
   | "lugares"
   | "servicios"
   | "copias"
+  | "reportes"
   | "asistentes"
   | "ajustes"
   | "ayuda";
 
-const SECCIONES: Section[] = ["inicio", "eventos", "reservas", "usuarios", "pqr", "lugares", "servicios", "copias", "asistentes", "ajustes", "ayuda"];
+const SECCIONES: Section[] = ["inicio", "eventos", "reservas", "usuarios", "pqr", "lugares", "servicios", "reportes", "copias", "asistentes", "ajustes", "ayuda"];
 
 /* ---------- Persistencia de la vista (sección + formulario abierto) ----------
    Al recargar la página se vuelve a la misma sección y al mismo formulario.
@@ -972,11 +974,11 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     return <main className="social-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" onClick={logout}>Cerrar sesión</button></section></main>;
   }
   if (controlPermisos.esAsistente &&
-    (section === "asistentes" || section === "copias" || section === "ajustes" || !controlPermisos.puedeVerSeccion(section))) {
+    (section === "asistentes" || section === "copias" || section === "ajustes" || section === "reportes" || !controlPermisos.puedeVerSeccion(section))) {
     return <CargandoPanel modulo="social" />;
   }
   const seccionesPanel = controlPermisos.esAsistente
-    ? SECCIONES.filter((key) => key !== "asistentes" && key !== "copias" && key !== "ajustes" && controlPermisos.puedeVerSeccion(key))
+    ? SECCIONES.filter((key) => key !== "asistentes" && key !== "copias" && key !== "ajustes" && key !== "reportes" && controlPermisos.puedeVerSeccion(key))
     : SECCIONES;
 
   const sectionMeta: Record<Section, { label: string; icon: any }> = {
@@ -988,6 +990,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     pqr: { label: "PQRS", icon: MessageSquareText },
     lugares: { label: "Lugares", icon: Building2 },
     servicios: { label: "Servicios", icon: Wrench },
+    reportes: { label: "Reportes", icon: BarChart3 },
     copias: { label: "Copias de seguridad", icon: DatabaseBackup },
     ajustes: { label: "Ajustes", icon: Settings },
     ayuda: { label: "Administrar ayuda", icon: LifeBuoy },
@@ -996,8 +999,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
   // Menú lateral dividido en secciones, igual que el panel deportivo.
   const gruposNavegacion: Array<{ titulo: string; secciones: Section[] }> = [
     { titulo: "PRINCIPAL", secciones: ["inicio", "eventos", "reservas", "usuarios"] },
-    { titulo: "GESTIÓN", secciones: ["pqr", "lugares", "servicios"] },
-    { titulo: "CUENTA", secciones: ["asistentes", "copias", "ajustes", "ayuda"] },
+    { titulo: "GESTIÓN", secciones: ["pqr", "lugares", "servicios"] },{ titulo: "GESTIÓN", secciones: ["pqr", "lugares", "servicios", "reportes"] },    { titulo: "CUENTA", secciones: ["asistentes", "copias", "ajustes", "ayuda"] },
   ];
   const conteosNavegacion: Partial<Record<Section, number>> = {
     eventos: eventos.length,
@@ -1504,6 +1506,10 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
             notify={notify}
             permitirGestion={puedeEditar("pqr")}
           />
+        )}
+
+        {section === "reportes" && (
+          <ReportesPersonalizados ambientes={ambientes} tipos={tipos} notify={notify} />
         )}
 
         {section === "copias" && (

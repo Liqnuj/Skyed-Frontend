@@ -9,7 +9,7 @@ import Toast from '../../components/social/Toast';
 import CanvasParticles from '../../components/social/CanvasParticles';
 import type { ToastMsg } from '../../components/social/Toast';
 import { useAuth } from '../../context/AuthContext';
-import { apiFetch } from '../../services/api';
+import { apiDownload, apiFetch } from '../../services/api';
 import { pqrService, reservaService, testimonioService, tipoEventoService } from '../../services/socialService';
 import type { MiTestimonio, Pqr, PqrSeguimiento, Reserva, TipoEvento, TipoPqr } from '../../services/socialService';
 import { FASES_VISIBLES, PqrEstadoPill, PqrPlazoChip, PqrStepper, PqrTimeline, indiceFaseVisible } from '../../components/social/pqr/PqrTracker';
@@ -996,6 +996,8 @@ function ReservaDetalle({ reserva, onClose, onRenombrar, onOcultar, oculta, onCa
   const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [descargandoComprobante, setDescargandoComprobante] = useState(false);
+  const [errorComprobante, setErrorComprobante] = useState('');
   const ocultar = () => {
     if (oculta) { onOcultar(); return; }
     setConfirmando(true);
@@ -1022,8 +1024,31 @@ function ReservaDetalle({ reserva, onClose, onRenombrar, onOcultar, oculta, onCa
     if (ok) setEditando(false);
   };
 
+  /** Descarga el comprobante (PDF) de esta reserva. El servidor valida que sea tuya. */
+  const descargarComprobante = async () => {
+    if (descargandoComprobante) return;
+    setDescargandoComprobante(true);
+    setErrorComprobante('');
+    try {
+      const blob = await apiDownload(`/reservas/${reserva.id_rese}/comprobante`);
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `comprobante-reserva-RES-${String(reserva.id_rese).padStart(6, '0')}.pdf`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setErrorComprobante(err instanceof Error ? err.message : 'No se pudo descargar el comprobante. Inténtalo de nuevo.');
+    } finally {
+      setDescargandoComprobante(false);
+    }
+  };
+
   const confirmarCancelacion = async () => {
     if (cancelando) return;
+
     setCancelando(true);
     const ok = await onCancelar(motivo.trim());
     setCancelando(false);
@@ -1187,6 +1212,21 @@ function ReservaDetalle({ reserva, onClose, onRenombrar, onOcultar, oculta, onCa
             <i className={`ti ${cancelada ? 'ti-circle-x' : 'ti-info-circle'}`} aria-hidden="true" />
             <span>{RESERVA_NOTA[estado] ?? ''}</span>
           </div>
+
+          <div className="pf-voucher">
+            <button
+              type="button"
+              className="pf-voucher-btn"
+              title="Descargar el comprobante de esta reserva en PDF"
+              onClick={() => void descargarComprobante()}
+              disabled={descargandoComprobante}
+            >
+              <i className={`ti ${descargandoComprobante ? 'ti-loader-2 pf-voucher-spin' : 'ti-file-download'}`} aria-hidden="true" />
+              {descargandoComprobante ? ' Generando comprobante…' : ' Descargar comprobante (PDF)'}
+            </button>
+            {errorComprobante && <p className="pf-voucher-error" role="alert">{errorComprobante}</p>}
+          </div>
+
 
           {estado === 'completada' && <ResenaReserva idRese={reserva.id_rese} />}
 
