@@ -16,7 +16,11 @@ export interface RespuestaCaptcha {
   respuesta: string;
 }
 
-export default function Captcha({ onCambio }: { onCambio: (valor: RespuestaCaptcha | null) => void }) {
+export default function Captcha({ onCambio, onEntrada, invalido = false }: {
+  onCambio: (valor: RespuestaCaptcha | null) => void;
+  onEntrada?: () => void;
+  invalido?: boolean;
+}) {
   const [imagen, setImagen] = useState<{ id: string; src: string } | null>(null);
   const [texto, setTexto] = useState('');
   const [cargando, setCargando] = useState(true);
@@ -43,6 +47,7 @@ export default function Captcha({ onCambio }: { onCambio: (valor: RespuestaCaptc
   const escribir = (valor: string) => {
     const limpio = valor.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
     setTexto(limpio);
+    onEntrada?.();
     onCambio(imagen && limpio ? { id: imagen.id, respuesta: limpio } : null);
   };
 
@@ -76,7 +81,10 @@ export default function Captcha({ onCambio }: { onCambio: (valor: RespuestaCaptc
 
       <input
         type="text"
+        id="captcha-response"
         className="captcha-campo"
+        data-state={invalido ? 'invalid' : undefined}
+        aria-invalid={invalido || undefined}
         value={texto}
         onChange={(e) => escribir(e.target.value)}
         placeholder="Escribe los caracteres"

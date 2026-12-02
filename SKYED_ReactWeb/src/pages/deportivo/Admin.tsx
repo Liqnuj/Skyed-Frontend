@@ -497,6 +497,7 @@ function ImageUploadField({
   return (
     <div
       className={`admin-dropzone ${dragOver ? "is-dragover" : ""} ${uploading ? "is-uploading" : ""}`}
+      title={uploading ? "Subiendo imagen…" : "Seleccionar o arrastrar una imagen"}
       onClick={() => !uploading && inputRef.current?.click()}
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }}
       role="button"
@@ -576,7 +577,7 @@ function Paginador({ actual, ultima, total, onCambiar }: {
 
   return (
     <div role="navigation" aria-label="Paginación" className="adp-barra">
-      <button type="button" className="secondary-btn" disabled={actual <= 1} style={actual <= 1 ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual - 1)}>Anterior</button>
+      <button type="button" className="secondary-btn" title="Ir a la página anterior" disabled={actual <= 1} style={actual <= 1 ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual - 1)}>Anterior</button>
       {numeros.map((n, i) => n === "…"
         ? <span key={`p${i}`} className="adp-puntos" aria-hidden="true">…</span>
         : (
@@ -586,10 +587,11 @@ function Paginador({ actual, ultima, total, onCambiar }: {
             className={n === actual ? "primary-btn" : "secondary-btn"}
             aria-current={n === actual ? "page" : undefined}
             aria-label={`Ir a la página ${n}`}
+            title={`Ir a la página ${n}`}
             onClick={() => onCambiar(n)}
           >{n}</button>
         ))}
-      <button type="button" className="secondary-btn" disabled={actual >= ultima} style={actual >= ultima ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual + 1)}>Siguiente</button>
+      <button type="button" className="secondary-btn" title="Ir a la página siguiente" disabled={actual >= ultima} style={actual >= ultima ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual + 1)}>Siguiente</button>
       <span className="adp-resumen">Mostrando {desde}–{hasta} de {total}</span>
     </div>
   );
@@ -744,6 +746,7 @@ function AdminFotoMenu({
                 type="button"
                 role="menuitem"
                 className="secondary-btn"
+                title="Ver foto de perfil"
                 onClick={() => {
                   setMenu(false);
                   setViendo(true);
@@ -756,6 +759,7 @@ function AdminFotoMenu({
               type="button"
               role="menuitem"
               className="secondary-btn"
+              title={fotoUrl ? "Cambiar foto de perfil" : "Subir foto de perfil"}
               onClick={() => {
                 setMenu(false);
                 onCambiar();
@@ -796,6 +800,7 @@ function AdminFotoMenu({
               <button
                 type="button"
                 className="primary-btn afv-cambiar"
+                title="Cambiar foto de perfil"
                 onClick={() => {
                   setViendo(false);
                   onCambiar();
@@ -1139,10 +1144,10 @@ const [pqrTotal, setPqrTotal] = useState(0);
   if (!autorizadoEnModulo) return <Navigate to="/deportivo" replace />;
   if (controlPermisos.cargando) return <CargandoPanel modulo="deportivo" />;
   if (controlPermisos.errorCarga) {
-    return <main className="deportivo-admin"><section className="admin-card" role="alert"><h1>No se pudieron cargar tus permisos</h1><p>{controlPermisos.errorCarga}</p><button className="primary-btn" onClick={() => void controlPermisos.refrescar()}>Reintentar</button></section></main>;
+    return <main className="deportivo-admin"><section className="admin-card" role="alert"><h1>No se pudieron cargar tus permisos</h1><p>{controlPermisos.errorCarga}</p><button className="primary-btn" title="Volver a cargar tus permisos" onClick={() => void controlPermisos.refrescar()}>Reintentar</button></section></main>;
   }
   if (controlPermisos.esAsistente && !controlPermisos.primeraSeccion) {
-    return <main className="deportivo-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" onClick={logout}>Cerrar sesión</button></section></main>;
+    return <main className="deportivo-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" title="Cerrar sesión" onClick={logout}>Cerrar sesión</button></section></main>;
   }
   if (controlPermisos.esAsistente &&
     (section === "asistentes" || section === "copias" || section === "ajustes" || !controlPermisos.puedeVerSeccion(seccionDelegable(section)))) {
@@ -1240,7 +1245,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
     todos: string,
     opciones: Array<{ value: string; label: string }>,
   ) => (
-    <select className="admin-select" value={value} onChange={e => onChange(e.target.value)} aria-label={label}>
+    <select className="admin-select" value={value} onChange={e => onChange(e.target.value)} aria-label={label} title={label}>
       <option value="">{todos}</option>
       {opciones.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
@@ -1259,7 +1264,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
   );
 
   const filtroEventoSelect = (
-    <select className="admin-select" value={filtroEvento} onChange={e => setFiltroEvento(e.target.value)} aria-label="Filtrar por evento">
+    <select className="admin-select" value={filtroEvento} onChange={e => setFiltroEvento(e.target.value)} aria-label="Filtrar por evento" title="Filtrar por evento">
       <option value="">Todos los eventos</option>
       {eventos.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
     </select>
@@ -1495,7 +1500,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
                   <CeldaCupos disponibles={e.cupos_disponibles} ocupados={cifrasEventos[e.id]?.cupos_ocupados ?? 0} />
                   <CeldasCifrasEvento cifras={cifrasEventos[e.id]} />
                   <td>
-                    {puedeEditar("eventos") && e.estado !== "finalizado" ? <select className="admin-select" value={e.estado} onChange={ev => cambiarEstadoEvento(e, ev.target.value as Evento["estado"])} aria-label="Estado del evento">
+                    {puedeEditar("eventos") && e.estado !== "finalizado" ?                     <select className="admin-select" value={e.estado} onChange={ev => cambiarEstadoEvento(e, ev.target.value as Evento["estado"])} aria-label="Estado del evento" title="Cambiar el estado del evento">
                       <option value="activo">Activo</option>
                       <option value="inactivo">Inactivo</option>
                       <option value="inhabilitado">Inhabilitado</option>
@@ -1576,7 +1581,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
               metodo: filtroMetodoPago || undefined,
             }} onMensaje={notify} />}
             toolbar={<>
-              <select className="admin-select" value={filtroPago} onChange={e => setFiltroPago(e.target.value as typeof filtroPago)} aria-label="Filtrar por estado del pago">
+              <select className="admin-select" value={filtroPago} onChange={e => setFiltroPago(e.target.value as typeof filtroPago)} aria-label="Filtrar por estado del pago" title="Filtrar por estado del pago">
                 <option value="todos">Todos los pagos</option>
                 <option value="pendiente">Pagos por validar</option>
                 <option value="confirmado">Confirmados</option>
@@ -2124,7 +2129,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
         </Field>
 
         <Field label="Categoría">
-          <select required value={form.categoria_e} onChange={e => set("categoria_e", e.target.value)}>
+          <select required value={form.categoria_e} onChange={e => set("categoria_e", e.target.value)} title="Seleccionar categoría del evento">
             {CATEGORIAS_EVENTO.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </Field>
@@ -2161,7 +2166,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
 
         <Field label="Kit (opcional)">
           <div className="kit-fila">
-            <select value={form.id_k} onChange={e => set("id_k", e.target.value)}>
+            <select value={form.id_k} onChange={e => set("id_k", e.target.value)} title="Seleccionar kit opcional">
               <option value="">Sin kit</option>
               {kits
                 .filter(k => !k.eventos?.length || k.eventos.some(e => e.id_e === item?.id))
@@ -2176,7 +2181,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
 
         <Field label="Ruta obligatoria">
           <div className="kit-fila">
-            <select required={!item} value={form.ruta_id_re ?? ""} onChange={(e) => set("ruta_id_re", e.target.value)} aria-label="Ruta del evento">
+            <select required={!item} value={form.ruta_id_re ?? ""} onChange={(e) => set("ruta_id_re", e.target.value)} aria-label="Ruta del evento" title="Seleccionar ruta del evento">
               <option value="">{cargandoRutas ? "Cargando rutas…" : "Selecciona una ruta"}</option>
               {rutas.map((ruta) => (
                 <option key={ruta.id_re} value={ruta.id_re}>
@@ -2184,7 +2189,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
                 </option>
               ))}
             </select>
-            <button type="button" className="crear-kit-btn" onClick={() => setCreandoRuta(true)}>
+            <button type="button" className="crear-kit-btn" title="Crear una ruta nueva para este evento" onClick={() => setCreandoRuta(true)}>
               <Plus size={15} /> Crear ruta
             </button>
           </div>
@@ -2219,7 +2224,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
 
       <div className="modal-actions">
         <button title="Cancelar y cerrar sin guardar" type="button" className="secondary-btn" onClick={onClose}>Cancelar</button>
-        <button type="button" className="secondary-btn" disabled={saving || cargandoRutas} onClick={() => {
+        <button type="button" className="secondary-btn" title="Guardar el evento y crear una estación" disabled={saving || cargandoRutas} onClick={() => {
           accionDespuesDeGuardar.current = "estacion";
           formularioRef.current?.requestSubmit();
         }}>{saving ? "Guardando…" : "Guardar y crear estación"}</button>
@@ -2388,7 +2393,7 @@ function CategoriasModal({ evento, onClose, notify, confirmar, permitirEditar, p
           <input required maxLength={50} value={form.nombre_cc} onChange={e => set("nombre_cc", capitalizeFirst(sanitizeText(e.target.value, 50)))} placeholder="Ej. Élite, Master A, Juvenil" />
         </Field>
         <Field label="Género">
-          <select value={form.genero_cc} onChange={e => set("genero_cc", e.target.value)}>
+          <select value={form.genero_cc} onChange={e => set("genero_cc", e.target.value)} title="Seleccionar género de la categoría">
             <option value="mixto">Mixto</option>
             <option value="femenino">Femenino</option>
             <option value="masculino">Masculino</option>
@@ -2643,16 +2648,16 @@ function EntregasKit({ eventos, search, notify }: { eventos: Evento[]; search: s
           rol: rol || undefined,
         }} onMensaje={notify} />}
         toolbar={<>
-          <select className="admin-select" value={estado} onChange={e => setEstado(e.target.value)} aria-label="Filtrar por estado">
+          <select className="admin-select" value={estado} onChange={e => setEstado(e.target.value)} aria-label="Filtrar por estado" title="Filtrar por estado">
             <option value="">Todos los estados</option>
             <option value="pendiente">Pendientes</option>
             <option value="entregado">Entregados</option>
           </select>
-          <select className="admin-select" value={evento} onChange={e => setEvento(e.target.value)} aria-label="Filtrar por evento">
+          <select className="admin-select" value={evento} onChange={e => setEvento(e.target.value)} aria-label="Filtrar por evento" title="Filtrar por evento">
             <option value="">Todos los eventos</option>
             {eventos.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
-          <select className="admin-select" value={rol} onChange={e => setRol(e.target.value)} aria-label="Filtrar por persona">
+          <select className="admin-select" value={rol} onChange={e => setRol(e.target.value)} aria-label="Filtrar por persona" title="Filtrar por tipo de persona">
             <option value="">Titulares e invitados</option>
             <option value="titular">Solo titulares</option>
             <option value="invitado">Solo invitados</option>
@@ -2691,9 +2696,9 @@ function EntregasKit({ eventos, search, notify }: { eventos: Evento[]; search: s
 
       {ultima > 1 && (
         <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 14 }}>
-          <button type="button" className="secondary-btn" disabled={pagina <= 1 || cargando} style={pagina <= 1 ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.max(1, p - 1))}>Anterior</button>
+          <button type="button" className="secondary-btn" title="Ir a la página anterior" disabled={pagina <= 1 || cargando} style={pagina <= 1 ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.max(1, p - 1))}>Anterior</button>
           <span className="filter-count">Página {pagina} de {ultima}</span>
-          <button type="button" className="secondary-btn" disabled={pagina >= ultima || cargando} style={pagina >= ultima ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.min(ultima, p + 1))}>Siguiente</button>
+          <button type="button" className="secondary-btn" title="Ir a la página siguiente" disabled={pagina >= ultima || cargando} style={pagina >= ultima ? { visibility: "hidden" } : undefined} onClick={() => setPagina(p => Math.min(ultima, p + 1))}>Siguiente</button>
         </div>
       )}
     </>
@@ -3153,13 +3158,13 @@ function ResultadoModal({ item, eventos, onClose, onSave, notify }: {
       {!item && (
         <div className="form-grid">
           <Field label="Evento">
-            <select required value={eventoId} onChange={e => { setEventoId(e.target.value); set("id_i", ""); set("id_cc", ""); }}>
+            <select required value={eventoId} onChange={e => { setEventoId(e.target.value); set("id_i", ""); set("id_cc", ""); }} title="Seleccionar evento">
               <option value="">Seleccionar…</option>
               {eventos.map(ev => <option key={ev.id} value={ev.id}>{ev.nombre}</option>)}
             </select>
           </Field>
           <Field label="Participante">
-            <select required value={form.id_i} onChange={e => set("id_i", e.target.value)} disabled={!eventoId}>
+            <select required value={form.id_i} onChange={e => set("id_i", e.target.value)} disabled={!eventoId} title="Seleccionar participante">
               <option value="">{eventoId && !inscripciones.length ? "No hay inscritos confirmados" : "Seleccionar…"}</option>
               {inscripciones.map(i => <option key={i.id} value={i.id}>{`${i.usuario?.nombre ?? ""} ${i.usuario?.apellido ?? ""}`.trim()}</option>)}
             </select>
@@ -3175,7 +3180,7 @@ function ResultadoModal({ item, eventos, onClose, onSave, notify }: {
           <input type="number" min="1" inputMode="numeric" value={form.posicion_general_r} onChange={e => set("posicion_general_r", sanitizeInteger(e.target.value, 5))} />
         </Field>
         <Field label="Estado">
-          <select value={form.estado_r} onChange={e => set("estado_r", e.target.value)}>
+          <select value={form.estado_r} onChange={e => set("estado_r", e.target.value)} title="Seleccionar estado del resultado">
             <option value="oficial">Oficial</option>
             <option value="en revision">En revisión</option>
             <option value="descalificado">Descalificado</option>
@@ -3183,7 +3188,7 @@ function ResultadoModal({ item, eventos, onClose, onSave, notify }: {
         </Field>
         {!item && !!categorias.length && <>
           <Field label="Categoría (opcional)">
-            <select value={form.id_cc} onChange={e => set("id_cc", e.target.value)}>
+            <select value={form.id_cc} onChange={e => set("id_cc", e.target.value)} title="Seleccionar categoría del resultado">
               <option value="">Sin categoría</option>
               {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>

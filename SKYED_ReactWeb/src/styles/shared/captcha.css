@@ -121,6 +121,11 @@ fieldset.captcha {
   text-transform: uppercase;
 }
 
+.captcha .captcha-campo[data-state="invalid"] {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+}
+
 .captcha .captcha-campo::placeholder {
   font-weight: 400;
   letter-spacing: normal;

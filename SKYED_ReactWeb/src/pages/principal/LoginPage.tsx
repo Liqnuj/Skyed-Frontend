@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import PrincipalWrapper from '../../components/principal/PrincipalWrapper';
 import AuthTopbar from '../../components/principal/AuthTopbar';
 import TermsModal from '../../components/shared/TermsModal';
+import { errorCorreo } from '../../utils/validaciones';
 
 const CLAVE_RECORDADO = 'skyed_identificacion_recordada';
 
@@ -33,31 +34,61 @@ export default function LoginPage() {
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [invalidFields, setInvalidFields] = useState<string[]>([]);
   const [successMsg, setSuccessMsg] = useState('');
   
   const from = (location.state as { from?: string } | null)?.from || '/';
 
+  const focusInvalidFields = (ids: string[]) => {
+    setInvalidFields(ids);
+    window.requestAnimationFrame(() => {
+      const field = document.getElementById(ids[0]);
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+    });
+  };
+  const clearInvalidField = (id: string) => {
+    setInvalidFields((actual) => actual.filter((field) => field !== id));
+  };
+
   async function submit(e: FormEvent) {
     e.preventDefault();
 
-    if (!identificacion) {
-      setError('Por favor, ingresa tu correo o documento.');
+    const identificacionLimpia = identificacion.trim();
+    if (!identificacionLimpia) {
+      setError('Correo o documento: ingresa tu correo electrónico o número de documento.');
+      focusInvalidFields(['identificacion']);
       setTimeout(() => setError(''), 4000); return;
     }
-    
+
+    const esPasaporte = /^[A-Z]{2}\d{6,7}$/i.test(identificacionLimpia);
+    const esDocumentoNumerico = /^\d{5,12}$/.test(identificacionLimpia);
+    const errorIdentificacion = identificacionLimpia.includes('@') || (!esPasaporte && !/^\d+$/.test(identificacionLimpia))
+      ? errorCorreo(identificacionLimpia)
+      : esPasaporte || esDocumentoNumerico
+        ? null
+        : 'El documento debe tener entre 5 y 12 dígitos, o ser un pasaporte con 2 letras seguidas de 6 o 7 números.';
+    if (errorIdentificacion) {
+      setError(`Correo o documento: ${errorIdentificacion}`);
+      focusInvalidFields(['identificacion']);
+      setTimeout(() => setError(''), 4000); return;
+    }
+
     if (!password) {
-      setError('Por favor, ingresa tu contraseña.');
+      setError('Contraseña: ingresa tu contraseña.');
+      focusInvalidFields(['password']);
       setTimeout(() => setError(''), 4000); return;
     }
 
     setError('');
+    setInvalidFields([]);
     setLoading(true);
 
     try {
       // Pasamos los dos campos al AuthContext
-      const loggedUser = await login(identificacion, password);
+      const loggedUser = await login(identificacionLimpia, password);
 
-      guardarRecordado(remember ? identificacion : null);
+      guardarRecordado(remember ? identificacionLimpia : null);
 
       setSuccessMsg('¡Inicio de sesión exitoso! Redirigiendo...');
       const queryParams = new URLSearchParams(location.search);
@@ -78,6 +109,9 @@ export default function LoginPage() {
       const errMsg = err instanceof Error ? err.message : 'Error al iniciar sesión';
       if (errMsg.includes('Failed to fetch') || errMsg.includes('NetworkError')) {
         setError('No hay conexión a internet. Por favor, intenta de nuevo.');
+      } else if (/(credencial|incorrect|inválid|invalido|no válido|unauthenticated)/i.test(errMsg)) {
+        setError('Correo o documento / contraseña: verifica que ambos campos sean correctos.');
+        focusInvalidFields(['identificacion', 'password']);
       } else {
         setError(errMsg);
       }
@@ -128,8 +162,13 @@ export default function LoginPage() {
                 <div className="input-wrap">
                   <input
                     type="text" id="identificacion" className="form-input" placeholder="nombre@correo.com o tu número de documento"
+                    data-state={invalidFields.includes('identificacion') ? 'invalid' : undefined}
+                    aria-invalid={invalidFields.includes('identificacion') || undefined}
                     maxLength={80} required
-                    value={identificacion} onChange={(e) => setIdentificacion(e.target.value)}
+                    value={identificacion} onChange={(e) => {
+                      setIdentificacion(e.target.value);
+                      clearInvalidField('identificacion');
+                    }}
                   />
                 </div>
               </div>
@@ -139,8 +178,13 @@ export default function LoginPage() {
                 <div className="input-wrap" style={{ position: 'relative' }}>
                   <input
                     type={showPass ? 'text' : 'password'} id="password" className="form-input" placeholder="••••••••"
+                    data-state={invalidFields.includes('password') ? 'invalid' : undefined}
+                    aria-invalid={invalidFields.includes('password') || undefined}
                     autoComplete="current-password" maxLength={50} required
-                    value={password} onChange={(e) => setPassword(e.target.value)}
+                    value={password} onChange={(e) => {
+                      setPassword(e.target.value);
+                      clearInvalidField('password');
+                    }}
                     style={{ paddingRight: '45px' }}
                   />
                   <button title={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'} 

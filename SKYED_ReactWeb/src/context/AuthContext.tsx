@@ -17,7 +17,7 @@ const datosPersona = (u?: User | null) =>
 
 export interface RegisterData {
   tipo_documento_u: string;
-  documento_u: number;
+  documento_u: string;
   nombre_u: string;
   apellido_u: string;
   telefono_u: string;

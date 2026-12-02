@@ -2917,7 +2917,8 @@ html, .mod-principal {
 }
 
 .mod-principal .form-input[data-state="invalid"], .mod-principal .form-select[data-state="invalid"] {
-  border-color: rgba(248, 113, 113, 0.6);
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
 }
 
 .mod-principal .input-toggle {

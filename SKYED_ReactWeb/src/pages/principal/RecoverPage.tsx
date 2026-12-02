@@ -16,6 +16,10 @@ export default function RecoverPage() {
   const [recoveryMethod, setRecoveryMethod] = useState<'email' | 'document'>('email');
   const [docType, setDocType] = useState('');
   const [docNumber, setDocNumber] = useState('');
+  const limpiarDocumento = (valor: string, tipo: string) =>
+    tipo === 'pasaporte'
+      ? valor.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9)
+      : valor.replace(/\D/g, '').slice(0, 12);
   const [maskedEmail, setMaskedEmail] = useState(''); // Para mostrar en el Paso 2 sin revelar el correo completo
   /** Con quién se identifica la persona en los pasos 2 y 3: su correo o su documento. */
   const identidad = () => (recoveryMethod === 'document'
@@ -80,7 +84,14 @@ export default function RecoverPage() {
         });
         setMaskedEmail(email); // Mostramos el correo completo si lo digitó el usuario
       } else {
-        if (!docNumber) throw new Error('Por favor, ingresa tu número de documento.');
+        if (!docType) throw new Error('Tipo de documento: selecciona una opción.');
+        if (!docNumber) throw new Error('Número de documento: ingresa tu número.');
+        if (docType === 'pasaporte' && !/^[A-Z]{2}\d{6,7}$/.test(docNumber)) {
+          throw new Error('Número de pasaporte: escribe 2 letras seguidas de 6 o 7 números.');
+        }
+        if (docType !== 'pasaporte' && (docNumber.length < 5 || docNumber.length > 12)) {
+          throw new Error('Número de documento: debe tener entre 5 y 12 dígitos.');
+        }
 
         // Petición a la nueva ruta de Laravel que crearemos
         const response = await apiFetch('/enviar-codigo-documento', { 
@@ -332,7 +343,11 @@ export default function RecoverPage() {
                         className="form-input" 
                         value={docType} 
                         required
-                        onChange={(e) => setDocType(e.target.value)}
+                        onChange={(e) => {
+                          const tipo = e.target.value;
+                          setDocType(tipo);
+                          setDocNumber((actual) => limpiarDocumento(actual, tipo));
+                        }}
                       >
                         <option value="">Selecciona</option>
                         <option value="cedula_ciudadania">Cédula de ciudadanía</option>
@@ -346,12 +361,14 @@ export default function RecoverPage() {
                       <input
                         type="text"
                         className="form-input"
-                        placeholder={docType ? 'Escribe tu número' : 'Selecciona primero el tipo'}
-                        maxLength={12}
+                        placeholder={docType === 'pasaporte' ? 'Ej. AB123456' : docType ? 'Escribe tu número' : 'Selecciona primero el tipo'}
+                        inputMode={docType === 'pasaporte' ? 'text' : 'numeric'}
+                        autoCapitalize="characters"
+                        maxLength={docType === 'pasaporte' ? 9 : 12}
                         disabled={!docType}
                         required
                         value={docNumber}
-                        onChange={(e) => setDocNumber(e.target.value.replace(/\D/g, ''))}
+                        onChange={(e) => setDocNumber(limpiarDocumento(e.target.value, docType))}
                       />
                     </div>
                   </div>
