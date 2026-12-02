@@ -1,0 +1,85 @@
+/* Patrocinadores dentro de Eventos. Los colores de nivel y tipo vienen de
+   PatrocinadorOpciones.css (ptc-nivel, ptc-tipo); aquí solo hay disposición. */
+.pev-pila {
+  display: flex;
+  align-items: center;
+}
+
+.pev-pila .pev-logo + .pev-logo {
+  margin-left: -10px;
+}
+
+.pev-logo {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: contain;
+  background: var(--surface, Canvas);
+  border: 2px solid var(--surface, Canvas);
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.pev-logo--vacio,
+.pev-logo--mas {
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent, var(--admin-accent, currentColor));
+}
+
+.pev-conteo,
+.pev-vacio {
+  display: block;
+  margin-top: 4px;
+  opacity: 0.7;
+}
+
+.pev-vacio {
+  margin: 0;
+}
+
+.pev-lista {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pev-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.pev-item .pev-logo {
+  width: 42px;
+  height: 42px;
+}
+
+.pev-info {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pev-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pev-detalle {
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.pev-inactivo {
+  opacity: 0.65;
+  font-weight: 400;
+}

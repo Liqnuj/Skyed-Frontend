@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import SportWrapper from '../../components/deportivo/SportWrapper';
+import { PatrocinadoresMini, type ConPatrocinadores } from '../../components/deportivo/PatrocinadoresPublico';
 import { anim, useInViewAnimations } from '../../hooks/useInViewAnimations';
 import '../../styles/shared/nosotrosMotion.css';
 import { useAuth } from '../../context/AuthContext';
@@ -128,6 +129,7 @@ export default function SportEvents() {
                       <span aria-label="Lugar">📍 {e.ubicacion}</span>
                     </div>
                     <p className="desc">{e.descripcion}</p>
+                    <PatrocinadoresMini patrocinadores={(e as EventoDeportivo & ConPatrocinadores).patrocinadores} />
                     <div className="event-stats">
                       <div><strong>{e.distancia ?? '—'}</strong><small>Distancia</small></div>
                       <div><strong>{e.desnivel ?? '—'}</strong><small>Desnivel</small></div>

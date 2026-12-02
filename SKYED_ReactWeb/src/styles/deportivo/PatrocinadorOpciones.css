@@ -1,0 +1,228 @@
+/* Formulario y tabla de patrocinadores (AdminCatalogos). Prefijo propio: ptc- */
+
+.ptc-campo {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+}
+
+.ptc-ayuda {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* ---------- Tarjetas con descripción (nivel y tipo de aporte) ---------- */
+.ptc-grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.ptc-tarjeta {
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--admin-line, rgba(128, 128, 128, 0.35));
+  border-radius: 10px;
+  background: transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ptc-tarjeta:hover {
+  border-color: var(--accent, var(--admin-accent, #2563eb));
+}
+
+.ptc-tarjeta:focus-visible,
+.ptc-chip:focus-visible {
+  outline: 2px solid var(--accent, var(--admin-accent, #2563eb));
+  outline-offset: 2px;
+}
+
+.ptc-tarjeta--activa {
+  border-color: var(--accent, var(--admin-accent, #2563eb));
+  background: color-mix(in srgb, var(--accent, var(--admin-accent, #2563eb)) 12%, transparent);
+}
+
+.ptc-tarjeta-nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ptc-tarjeta-desc {
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+.ptc-marca {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--admin-line, rgba(128, 128, 128, 0.6));
+}
+
+.ptc-marca--caja {
+  border-radius: 4px;
+}
+
+.ptc-tarjeta--activa .ptc-marca {
+  background: var(--accent, var(--admin-accent, #2563eb));
+  border-color: var(--accent, var(--admin-accent, #2563eb));
+}
+
+/* ---------- Selector de eventos ---------- */
+.ptc-eventos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 140px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.ptc-chip {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--admin-line, rgba(128, 128, 128, 0.35));
+  border-radius: 999px;
+  background: transparent;
+}
+
+.ptc-chip--activo {
+  border-color: var(--accent, var(--admin-accent, #2563eb));
+  background: color-mix(in srgb, var(--accent, var(--admin-accent, #2563eb)) 14%, transparent);
+}
+
+.ptc-asignaciones {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ptc-asignacion {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-line, rgba(128, 128, 128, 0.35));
+  border-radius: 10px;
+}
+
+.ptc-asignacion-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ptc-quitar {
+  display: inline-flex;
+  padding: 4px;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  opacity: 0.7;
+}
+
+.ptc-quitar:hover {
+  opacity: 1;
+}
+
+/* ---------- Etiquetas de la tabla ---------- */
+.ptc-tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.ptc-tipo {
+  padding: 2px 8px;
+  font-size: 11px;
+  border: 1px solid var(--admin-line, rgba(128, 128, 128, 0.35));
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ptc-nivel {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  color: #5b4a12;
+  background: #f1e3b0;
+}
+
+.ptc-nivel--oro { color: #6b4e00; background: #f6dc8a; }
+.ptc-nivel--plata { color: #3d4650; background: #dde2e8; }
+.ptc-nivel--bronce { color: #6a3a14; background: #efc9a4; }
+.ptc-nivel--aliado {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent, var(--admin-accent, #2563eb)) 16%, transparent);
+}
+
+body.dark-mode .ptc-nivel--oro { color: #f6dc8a; background: rgba(246, 220, 138, 0.16); }
+body.dark-mode .ptc-nivel--plata { color: #dde2e8; background: rgba(221, 226, 232, 0.14); }
+body.dark-mode .ptc-nivel--bronce { color: #efc9a4; background: rgba(239, 201, 164, 0.15); }
+
+/* ---------- Nivel y tipo dentro de cada evento ---------- */
+.ptc-sublabel {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.ptc-grupo--compacto {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.ptc-grupo--compacto .ptc-tarjeta {
+  padding: 8px 10px;
+}
+
+.ptc-grupo--compacto .ptc-tarjeta-nombre {
+  font-size: 13px;
+}
+
+.ptc-grupo--compacto .ptc-tarjeta-desc {
+  font-size: 11px;
+}
+
+.ptc-asignacion {
+  gap: 8px;
+  padding: 12px;
+}
+
+/* ---------- Eventos en la tabla ---------- */
+.ptc-lista-eventos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ptc-evento-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,14 +1,15 @@
 import RutaMapaModal from "./RutaMapaModal";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, ImagePlus, Loader2, Map as MapIcon, MapPin, Pencil, Plus, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowRight, ImagePlus, Loader2, Map as MapIcon, MapPin, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { apiFetch } from "../../services/api";
 import ExportMenu from "../shared/ExportMenu";
 import type { Avisar } from "../shared/Avisos";
 import type { OpcionesConfirmacion } from "../shared/ConfirmDialog";
 import { prepararImagen } from "../../utils/prepararImagen";
 import { limpiarCampoValidacion, validarFormularioDeportivo } from "../../utils/validarFormularioDeportivo";
-import { DRAFT_PREFIX, capitalizeFirst, clearDraft, clearDrafts, usePersistentState } from "../../utils/borradorFormulario";
+import { DRAFT_PREFIX, capitalizeFirst, clearDraft, usePersistentState } from "../../utils/borradorFormulario";
+import "../../styles/deportivo/PatrocinadorOpciones.css";
 
 const MAX_GPX_MB = 5;
 
@@ -16,7 +17,7 @@ export type CatalogoDeportivo = "patrocinadores" | "rutas" | "estaciones";
 
 export type EventoOpcion = { id: number; nombre: string; distancia?: string | null };
 
-type Patrocinador = {
+export type Patrocinador = {
   id_p: number;
   nombre_p: string;
   logo_p?: string | null;
@@ -28,7 +29,7 @@ type Patrocinador = {
   eventos?: Array<{
     id_e: number;
     nombre_e: string;
-    pivot?: { detalle?: string | null };
+    pivot?: { detalle?: string | null; nivel?: string | null; tipos_aporte?: string | null };
   }>;
 };
 
@@ -74,7 +75,7 @@ type RegistroEliminable =
   | { tipo: "ruta"; item: RutaEvento }
   | { tipo: "estacion"; item: Estacion };
 
-const TIPOS_ESTACION = [
+export const TIPOS_ESTACION = [
   ["hidratacion", "Hidratación"],
   ["ambulancia", "Ambulancia"],
   ["primeros_auxilios", "Primeros auxilios"],
@@ -86,7 +87,7 @@ const TIPOS_ESTACION = [
 const normalizar = (value: string) =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-async function listarTodo<T>(ruta: string): Promise<T[]> {
+export async function listarTodo<T>(ruta: string): Promise<T[]> {
   const primera: Paginated<T> = await apiFetch(`${ruta}?per_page=500&page=1`);
   if (!Array.isArray(primera.data)) {
     throw new Error("La respuesta de la API no tiene el formato esperado.");
@@ -204,33 +205,135 @@ function AccionesFormulario({
   );
 }
 
-function PatrocinadorForm({
+export type OpcionPatrocinio = { value: string; label: string; descripcion: string };
+
+export const NIVELES_PATROCINIO: OpcionPatrocinio[] = [
+  { value: "oro", label: "Oro", descripcion: "Logo grande en la meta, en la camiseta y en la página del evento." },
+  { value: "plata", label: "Plata", descripcion: "Logo mediano en la camiseta y en la página del evento." },
+  { value: "bronce", label: "Bronce", descripcion: "Logo pequeño solo en la página del evento." },
+  { value: "aliado", label: "Aliado", descripcion: "Apoyo puntual, sin lugar fijo para el logo." },
+];
+
+export const TIPOS_APORTE: OpcionPatrocinio[] = [
+  { value: "economico", label: "Económico", descripcion: "Aporta dinero al evento." },
+  { value: "especie", label: "En especie", descripcion: "Aporta productos: camisetas, bebidas, premios." },
+  { value: "logistico", label: "Logístico", descripcion: "Aporta servicios: transporte, carpas, sonido." },
+];
+
+/** Valor del filtro por evento para ver solo los patrocinadores sin ningún evento. */
+const FILTRO_SIN_EVENTO = "__sin_evento";
+
+export const etiquetaNivel = (valor?: string | null) => NIVELES_PATROCINIO.find((n) => n.value === valor)?.label ?? "";
+export const etiquetaTipo = (valor: string) => TIPOS_APORTE.find((tipo) => tipo.value === valor)?.label ?? valor;
+/** El backend guarda los tipos de aporte de cada evento como texto separado por comas. */
+export const tiposDePivot = (valor?: string | null) => (valor ? valor.split(",").filter(Boolean) : []);
+
+type CampoTextoPatrocinador = "nombre_p" | "logo_p" | "telefono_p" | "correo_p" | "pagina_web_p" | "estado_p";
+
+/** Tarjetas con descripción: una sola opción (nivel) o varias (tipo de aporte). */
+export function TarjetasOpcion({
+  opciones,
+  seleccion,
+  multiple = false,
+  compacta = false,
+  etiqueta,
+  onElegir,
+}: {
+  opciones: OpcionPatrocinio[];
+  seleccion: string[];
+  multiple?: boolean;
+  compacta?: boolean;
+  etiqueta: string;
+  onElegir: (valor: string) => void;
+}) {
+  return (
+    <div className={`ptc-grupo ${compacta ? "ptc-grupo--compacto" : ""}`} role={multiple ? "group" : "radiogroup"} aria-label={etiqueta}>
+      {opciones.map((opcion) => {
+        const activa = seleccion.includes(opcion.value);
+        return (
+          <button
+            key={opcion.value}
+            type="button"
+            role={multiple ? "checkbox" : "radio"}
+            aria-checked={activa}
+            className={`ptc-tarjeta ${activa ? "ptc-tarjeta--activa" : ""}`}
+            onClick={() => onElegir(opcion.value)}
+          >
+            <span className="ptc-tarjeta-nombre">
+              <span className={`ptc-marca ${multiple ? "ptc-marca--caja" : ""}`} aria-hidden="true" />
+              {opcion.label}
+            </span>
+            <span className="ptc-tarjeta-desc">{opcion.descripcion}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PatrocinadorForm({
   item,
+  eventos,
+  ocultarEventos = false,
   onClose,
   onSave,
   notify,
 }: {
   item?: Patrocinador;
+  eventos: EventoOpcion[];
+  /** Al crearlo desde el formulario de un evento, los eventos se eligen allá, no aquí. */
+  ocultarEventos?: boolean;
   onClose: () => void;
   onSave: (datos: Record<string, unknown>) => Promise<boolean>;
   notify: Avisar;
 }) {
-  const llaveBorrador = `${DRAFT_PREFIX}patrocinador:${item?.id_p ?? "nuevo"}`;
+  const llaveBorrador = `${DRAFT_PREFIX}patrocinador-v3:${item?.id_p ?? "nuevo"}`;
   const [form, setForm] = usePersistentState(llaveBorrador, {
     nombre_p: item?.nombre_p ?? "",
     logo_p: item?.logo_p ?? "",
     telefono_p: item?.telefono_p ?? "",
     correo_p: item?.correo_p ?? "",
     pagina_web_p: item?.pagina_web_p ?? "",
-    aporte_p: item?.aporte_p ?? "",
     estado_p: item?.estado_p ?? "activo",
+    // Eventos que reciben el patrocinio: en cada uno, su nivel, sus tipos de aporte y un detalle.
+    asignaciones: (item?.eventos ?? []).map((e) => ({
+      id_e: e.id_e,
+      nivel: e.pivot?.nivel ?? "",
+      tipos: tiposDePivot(e.pivot?.tipos_aporte),
+      detalle: e.pivot?.detalle ?? "",
+    })),
   });
   const [guardando, setGuardando] = useState(false);
   const [subiendoLogo, setSubiendoLogo] = useState(false);
   const [arrastrandoLogo, setArrastrandoLogo] = useState(false);
   const [errorLogo, setErrorLogo] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
-  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: CampoTextoPatrocinador, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const nombreEvento = (id: number) =>
+    eventos.find((ev) => ev.id === id)?.nombre ?? item?.eventos?.find((ev) => ev.id_e === id)?.nombre_e ?? `Evento ${id}`;
+  const limpiarAsignacion = (id: number) => limpiarCampoValidacion(document.querySelector(`[data-validacion="asignacion-${id}"]`));
+  const alternarEvento = (id: number) =>
+    setForm((f) => ({
+      ...f,
+      asignaciones: f.asignaciones.some((a) => a.id_e === id)
+        ? f.asignaciones.filter((a) => a.id_e !== id)
+        : [...f.asignaciones, { id_e: id, nivel: "", tipos: [] as string[], detalle: "" }],
+    }));
+  const cambiarAsignacion = (id: number, cambios: Partial<{ nivel: string; tipos: string[]; detalle: string }>) =>
+    setForm((f) => ({ ...f, asignaciones: f.asignaciones.map((a) => (a.id_e === id ? { ...a, ...cambios } : a)) }));
+  const elegirNivelEvento = (id: number, nivel: string) => {
+    cambiarAsignacion(id, { nivel });
+    limpiarAsignacion(id);
+  };
+  const alternarTipoEvento = (id: number, tipo: string) => {
+    setForm((f) => ({
+      ...f,
+      asignaciones: f.asignaciones.map((a) => (a.id_e === id
+        ? { ...a, tipos: a.tipos.includes(tipo) ? a.tipos.filter((t) => t !== tipo) : [...a.tipos, tipo] }
+        : a)),
+    }));
+    limpiarAsignacion(id);
+  };
   const cerrar = () => { clearDraft(llaveBorrador); onClose(); };
 
   const subirLogo = async (archivo?: File) => {
@@ -271,12 +374,18 @@ function PatrocinadorForm({
       notify("Espera a que termine de subir el logo antes de guardar.", "error");
       return;
     }
-    const camposAdicionales = form.logo_p
-      ? []
-      : [{
-          etiqueta: "Logo (imagen)",
-          elemento: e.currentTarget.querySelector<HTMLElement>('[data-validacion="logo-patrocinador"]'),
-        }];
+    const camposAdicionales = [
+      ...(form.logo_p ? [] : [{
+        etiqueta: "Logo (imagen)",
+        elemento: e.currentTarget.querySelector<HTMLElement>('[data-validacion="logo-patrocinador"]'),
+      }]),
+      ...form.asignaciones
+        .filter((a) => !a.nivel || !a.tipos.length)
+        .map((a) => ({
+          etiqueta: `Nivel y tipo de aporte en ${nombreEvento(a.id_e)}`,
+          elemento: e.currentTarget.querySelector<HTMLElement>(`[data-validacion="asignacion-${a.id_e}"]`),
+        })),
+    ];
     if (!validarFormularioDeportivo(e, notify, camposAdicionales)) return;
     setGuardando(true);
     const guardado = await onSave({
@@ -285,8 +394,13 @@ function PatrocinadorForm({
       telefono_p: form.telefono_p.trim() || null,
       correo_p: form.correo_p.trim() || null,
       pagina_web_p: form.pagina_web_p.trim() || null,
-      aporte_p: form.aporte_p.trim() || null,
       estado_p: form.estado_p,
+      eventos: form.asignaciones.map((a) => ({
+        evento_id_e: a.id_e,
+        nivel: a.nivel,
+        tipos_aporte: TIPOS_APORTE.map((tipo) => tipo.value).filter((valor) => a.tipos.includes(valor)),
+        detalle: a.detalle.trim() || null,
+      })),
     });
     setGuardando(false);
     if (guardado) cerrar();
@@ -382,9 +496,71 @@ function PatrocinadorForm({
           <Campo label="Página web">
             <input maxLength={120} value={form.pagina_web_p} onChange={(e) => set("pagina_web_p", e.target.value)} placeholder="https://…" />
           </Campo>
-          <Campo label="Aporte o patrocinio" ancho>
-            <input required maxLength={100} value={form.aporte_p} onChange={(e) => set("aporte_p", capitalizeFirst(e.target.value))} />
-          </Campo>
+          {!ocultarEventos && <div className="admin-field ptc-campo">
+            <span>Eventos que reciben el patrocinio</span>
+            <small className="ptc-ayuda">Opcional. Marca un evento y elige el nivel y el tipo de aporte para ese evento.</small>
+            {!eventos.length ? (
+              <small className="ptc-ayuda">Todavía no hay eventos creados.</small>
+            ) : (
+              <div className="ptc-eventos" role="group" aria-label="Eventos del patrocinio">
+                {eventos.map((evento) => {
+                  const activo = form.asignaciones.some((a) => a.id_e === evento.id);
+                  return (
+                    <button
+                      key={evento.id}
+                      type="button"
+                      aria-pressed={activo}
+                      className={`ptc-chip ${activo ? "ptc-chip--activo" : ""}`}
+                      onClick={() => alternarEvento(evento.id)}
+                    >
+                      {evento.nombre}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {form.asignaciones.length > 0 && (
+              <ul className="ptc-asignaciones">
+                {form.asignaciones.map((asignacion) => {
+                  const nombre = nombreEvento(asignacion.id_e);
+                  return (
+                    <li key={asignacion.id_e} className="ptc-asignacion" data-validacion={`asignacion-${asignacion.id_e}`}>
+                      <div className="ptc-asignacion-cab">
+                        <strong>{nombre}</strong>
+                        <button type="button" className="ptc-quitar" aria-label={`Quitar ${nombre}`} onClick={() => alternarEvento(asignacion.id_e)}>
+                          <X size={14} />
+                        </button>
+                      </div>
+                      <span className="ptc-sublabel">Nivel *</span>
+                      <TarjetasOpcion
+                        compacta
+                        opciones={NIVELES_PATROCINIO}
+                        seleccion={asignacion.nivel ? [asignacion.nivel] : []}
+                        etiqueta={`Nivel en ${nombre}`}
+                        onElegir={(valor) => elegirNivelEvento(asignacion.id_e, valor)}
+                      />
+                      <span className="ptc-sublabel">Tipo de aporte * (puedes marcar más de uno)</span>
+                      <TarjetasOpcion
+                        compacta
+                        multiple
+                        opciones={TIPOS_APORTE}
+                        seleccion={asignacion.tipos}
+                        etiqueta={`Tipo de aporte en ${nombre}`}
+                        onElegir={(valor) => alternarTipoEvento(asignacion.id_e, valor)}
+                      />
+                      <input
+                        maxLength={255}
+                        value={asignacion.detalle}
+                        placeholder="Qué aporta en este evento (opcional)"
+                        aria-label={`Detalle del aporte en ${nombre}`}
+                        onChange={(e) => cambiarAsignacion(asignacion.id_e, { detalle: capitalizeFirst(e.target.value) })}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>}
         </div>
         <AccionesFormulario
           guardando={guardando || subiendoLogo}
@@ -393,117 +569,6 @@ function PatrocinadorForm({
           textoProcesando={subiendoLogo ? "Subiendo logo…" : "Guardando…"}
         />
       </form>
-    </Dialogo>
-  );
-}
-
-function AsignarPatrocinadorModal({
-  patrocinador,
-  eventos,
-  puedeEditar,
-  puedeEliminar,
-  onClose,
-  onSave,
-  onQuitar,
-  confirmar,
-  notify,
-}: {
-  patrocinador: Patrocinador;
-  eventos: EventoOpcion[];
-  puedeEditar: boolean;
-  puedeEliminar: boolean;
-  onClose: () => void;
-  onSave: (eventoId: number, detalle: string) => Promise<boolean>;
-  onQuitar: (eventoId: number) => Promise<boolean>;
-  confirmar: (opciones: OpcionesConfirmacion) => Promise<boolean>;
-  notify: Avisar;
-}) {
-  const prefijoBorrador = `${DRAFT_PREFIX}asignar-patrocinador:${patrocinador.id_p}:`;
-  const [eventoId, setEventoId] = usePersistentState(`${prefijoBorrador}evento`, "");
-  const [detalle, setDetalle] = usePersistentState(`${prefijoBorrador}detalle`, "");
-  const cerrar = () => { clearDrafts(prefijoBorrador); onClose(); };
-  // Al recargar con un borrador, el evento ya viene elegido: no se pisa lo que el usuario había escrito.
-  const eventoPrevio = useRef(eventoId);
-  const [guardando, setGuardando] = useState(false);
-  const asignaciones = patrocinador.eventos ?? [];
-
-  useEffect(() => {
-    if (eventoPrevio.current === eventoId) return;
-    eventoPrevio.current = eventoId;
-    if (eventoId) {
-      const actual = asignaciones.find((e) => String(e.id_e) === eventoId);
-      setDetalle(actual?.pivot?.detalle ?? "");
-    }
-  }, [eventoId, patrocinador]);
-
-  const submit = async (e: FormEvent) => {
-    if (!validarFormularioDeportivo(e, notify)) return;
-    const id = Number(eventoId);
-    if (!id || guardando) return;
-    setGuardando(true);
-    const guardado = await onSave(id, detalle.trim());
-    setGuardando(false);
-    if (guardado) cerrar();
-  };
-
-  const quitar = async (evento: { id_e: number; nombre_e: string }) => {
-    if (!(await confirmar({
-      titulo: "Desvincular patrocinador",
-      mensaje: `¿Quitar a ${patrocinador.nombre_p} del evento "${evento.nombre_e}"?`,
-      confirmar: "Desvincular",
-      tipo: "peligro",
-    }))) return;
-    setGuardando(true);
-    const quitado = await onQuitar(evento.id_e);
-    setGuardando(false);
-    if (quitado) cerrar();
-  };
-
-  return (
-    <Dialogo
-      title={`Eventos de ${patrocinador.nombre_p}`}
-      subtitle="Asigna este patrocinador a uno o más eventos y guarda el detalle de cada aporte."
-      onClose={cerrar}
-    >
-      <div className="modal-form">
-        <form onSubmit={submit} noValidate>
-          <div className="form-grid">
-            <Campo label="Evento">
-              <select required value={eventoId} disabled={!puedeEditar} onChange={(e) => setEventoId(e.target.value)}>
-                <option value="">Selecciona un evento</option>
-                {eventos.map((evento) => (
-                  <option key={evento.id} value={evento.id}>{evento.nombre}</option>
-                ))}
-              </select>
-            </Campo>
-            <Campo label="Detalle del aporte">
-              <input required maxLength={255} value={detalle} disabled={!puedeEditar} onChange={(e) => setDetalle(capitalizeFirst(e.target.value))} />
-            </Campo>
-          </div>
-          <div className="modal-actions">
-            <button type="button" className="secondary-btn" onClick={cerrar}>Cerrar</button>
-            {puedeEditar && <button type="submit" className="primary-btn" disabled={!eventos.length || guardando}>
-              {guardando ? "Guardando…" : "Guardar asignación"}
-            </button>}
-          </div>
-        </form>
-
-        <h3 style={{ margin: "18px 0 8px" }}>Asignaciones actuales</h3>
-        {!asignaciones.length ? <p>No hay eventos asignados a este patrocinador.</p> : (
-          <ul className="admin-catalog-list" style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
-            {asignaciones.map((evento) => (
-              <li key={evento.id_e} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 12px", border: "1px solid var(--admin-line)", borderRadius: 10 }}>
-                <span><strong>{evento.nombre_e}</strong>{evento.pivot?.detalle ? ` · ${evento.pivot.detalle}` : ""}</span>
-                {puedeEliminar && (
-                  <button type="button" className="table-action danger" title={`Desvincular de ${evento.nombre_e}`} disabled={guardando} onClick={() => void quitar(evento)}>
-                    <Trash2 size={15} />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </Dialogo>
   );
 }
@@ -794,6 +859,7 @@ export default function AdminCatalogos({
   confirmar,
   puedeEditar,
   puedeEliminar,
+  onCambio,
 }: {
   seccion: CatalogoDeportivo;
   eventos: EventoOpcion[];
@@ -802,8 +868,14 @@ export default function AdminCatalogos({
   confirmar: (opciones: OpcionesConfirmacion) => Promise<boolean>;
   puedeEditar: boolean;
   puedeEliminar: boolean;
+  /** Se llama tras guardar o eliminar un patrocinador, para que el panel recargue los eventos. */
+  onCambio?: () => void | Promise<void>;
 }) {
   const [patrocinadores, setPatrocinadores] = useState<Patrocinador[]>([]);
+  const [filtroEventoPatrocinador, setFiltroEventoPatrocinador] = useState("");
+  const [filtroNivelPatrocinador, setFiltroNivelPatrocinador] = useState("");
+  const [filtroTipoPatrocinador, setFiltroTipoPatrocinador] = useState("");
+  const [filtroEstadoPatrocinador, setFiltroEstadoPatrocinador] = useState("");
   const [rutas, setRutas] = useState<RutaEvento[]>([]);
   const [estaciones, setEstaciones] = useState<Estacion[]>([]);
   // Arranca ya con un evento elegido (el primero) para no mostrar la pantalla vacía.
@@ -811,7 +883,6 @@ export default function AdminCatalogos({
     seccion === "rutas" ? "__sin_asignar" : eventos[0] ? String(eventos[0].id) : "");
   // Los modales abiertos sobreviven a una recarga (junto con lo escrito en sus formularios).
   const [modal, setModal] = usePersistentState<ModalState>(`admin_catalogo_modal:${seccion}`, null);
-  const [patrocinadorEventos, setPatrocinadorEventos] = usePersistentState<Patrocinador | null>(`admin_catalogo_asignar:${seccion}`, null);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
   const [recarga, setRecarga] = useState(0);
@@ -898,9 +969,27 @@ export default function AdminCatalogos({
 
   const q = normalizar(search.trim());
   const visiblesPatrocinadores = useMemo(
-    () => patrocinadores.filter((p) => !q || normalizar(`${p.nombre_p} ${p.correo_p ?? ""} ${p.telefono_p ?? ""} ${p.aporte_p ?? ""} ${(p.eventos ?? []).map((e) => e.nombre_e).join(" ")}`).includes(q)),
-    [patrocinadores, q],
+    () => patrocinadores.filter((p) => {
+      if (q && !normalizar(`${p.nombre_p} ${p.correo_p ?? ""} ${p.telefono_p ?? ""} ${(p.eventos ?? []).map((e) => `${e.nombre_e} ${etiquetaNivel(e.pivot?.nivel)} ${tiposDePivot(e.pivot?.tipos_aporte).map(etiquetaTipo).join(" ")}`).join(" ")}`).includes(q)) return false;
+      if (filtroEstadoPatrocinador && (p.estado_p ?? "activo") !== filtroEstadoPatrocinador) return false;
+      const asignaciones = p.eventos ?? [];
+      if (filtroEventoPatrocinador === FILTRO_SIN_EVENTO) return asignaciones.length === 0 && !filtroNivelPatrocinador && !filtroTipoPatrocinador;
+      // Evento, nivel y tipo se miran juntos: tiene que haber un mismo evento que cumpla los que se elijan.
+      if (!filtroEventoPatrocinador && !filtroNivelPatrocinador && !filtroTipoPatrocinador) return true;
+      return asignaciones.some((a) =>
+        (!filtroEventoPatrocinador || String(a.id_e) === filtroEventoPatrocinador)
+        && (!filtroNivelPatrocinador || a.pivot?.nivel === filtroNivelPatrocinador)
+        && (!filtroTipoPatrocinador || tiposDePivot(a.pivot?.tipos_aporte).includes(filtroTipoPatrocinador)));
+    }),
+    [patrocinadores, q, filtroEventoPatrocinador, filtroNivelPatrocinador, filtroTipoPatrocinador, filtroEstadoPatrocinador],
   );
+  const hayFiltrosPatrocinador = !!(filtroEventoPatrocinador || filtroNivelPatrocinador || filtroTipoPatrocinador || filtroEstadoPatrocinador);
+  const limpiarFiltrosPatrocinador = () => {
+    setFiltroEventoPatrocinador("");
+    setFiltroNivelPatrocinador("");
+    setFiltroTipoPatrocinador("");
+    setFiltroEstadoPatrocinador("");
+  };
   const visiblesRutas = useMemo(
     () => rutas.filter((r) => !q || normalizar(`${r.nombre_re} ${r.distancia_re ?? ""} ${r.desnivel_re ?? ""} ${r.estado_re ?? ""}`).includes(q)),
     [rutas, q],
@@ -925,6 +1014,7 @@ export default function AdminCatalogos({
       notify(mensaje);
       if (cerrar) setModal(null);
       setRecarga((n) => n + 1);
+      if (seccion === "patrocinadores") void onCambio?.();
       return true;
     } catch (err) {
       notify(err instanceof Error ? err.message : "No se pudo completar la acción.", "error");
@@ -1018,28 +1108,6 @@ export default function AdminCatalogos({
     }
   };
 
-  const gestionarAsignaciones = async (eventoIdAsignado: number, detalle: string) => {
-    if (!patrocinadorEventos) return false;
-    return completarAccion(
-      `/patrocinadores/${patrocinadorEventos.id_p}/eventos`,
-      "POST",
-      { evento_id_e: eventoIdAsignado, detalle: detalle || null },
-      "Asignación del patrocinador guardada.",
-      false,
-    );
-  };
-
-  const quitarAsignacion = async (eventoIdAsignado: number) => {
-    if (!patrocinadorEventos) return false;
-    return completarAccion(
-      `/patrocinadores/${patrocinadorEventos.id_p}/eventos/${eventoIdAsignado}`,
-      "DELETE",
-      undefined,
-      "Patrocinador desvinculado del evento.",
-      false,
-    );
-  };
-
   const nombreSeccion = seccion === "patrocinadores" ? "Patrocinadores" : seccion === "rutas" ? "Rutas de eventos" : "Estaciones de eventos";
   const opcionesEventos: EventoOpcion[] = eventos.map((evento) => ({ id: evento.id, nombre: evento.nombre, distancia: evento.distancia }));
   const sinEventos = seccion === "estaciones" && !eventos.length;
@@ -1047,6 +1115,34 @@ export default function AdminCatalogos({
   const rutaDelEvento = seccion === "rutas" && eventoNumero != null
     ? rutaPorEvento[eventoNumero] ?? (!cargando ? rutas.find((ruta) => ruta.id_e === eventoNumero) : undefined)
     : undefined;
+  const toolbarPatrocinadores = (
+    <>
+      <select className="admin-select" value={filtroEventoPatrocinador} onChange={(e) => setFiltroEventoPatrocinador(e.target.value)} aria-label="Filtrar por evento">
+        <option value="">Todos los eventos</option>
+        <option value={FILTRO_SIN_EVENTO}>Sin eventos asignados</option>
+        {opcionesEventos.map((evento) => <option key={evento.id} value={evento.id}>{evento.nombre}</option>)}
+      </select>
+      <select className="admin-select" value={filtroNivelPatrocinador} onChange={(e) => setFiltroNivelPatrocinador(e.target.value)} aria-label="Filtrar por nivel">
+        <option value="">Todos los niveles</option>
+        {NIVELES_PATROCINIO.map((nivel) => <option key={nivel.value} value={nivel.value}>{nivel.label}</option>)}
+      </select>
+      <select className="admin-select" value={filtroTipoPatrocinador} onChange={(e) => setFiltroTipoPatrocinador(e.target.value)} aria-label="Filtrar por tipo de aporte">
+        <option value="">Todos los aportes</option>
+        {TIPOS_APORTE.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}
+      </select>
+      <select className="admin-select" value={filtroEstadoPatrocinador} onChange={(e) => setFiltroEstadoPatrocinador(e.target.value)} aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        <option value="activo">Activo</option>
+        <option value="inactivo">Inactivo</option>
+      </select>
+      {hayFiltrosPatrocinador && (
+        <button title="Quitar todos los filtros aplicados" type="button" className="secondary-btn filter-clear" onClick={limpiarFiltrosPatrocinador}>
+          <X size={14} /> Limpiar filtros
+        </button>
+      )}
+      <span className="filter-count">Mostrando {visiblesPatrocinadores.length} de {patrocinadores.length}</span>
+    </>
+  );
   const toolbar = seccion !== "patrocinadores" ? (
     <select className="admin-select" value={eventoId} onChange={(e) => setEventoId(e.target.value)} aria-label="Filtrar por evento">
       {seccion === "rutas" && <option value="__sin_asignar">Rutas sin asignar</option>}
@@ -1089,26 +1185,36 @@ export default function AdminCatalogos({
           exportar={<ExportMenu ruta="deportivo/patrocinadores" archivo="skyed-deportivo-patrocinadores" params={{ q: search }} onMensaje={notify} />}
           action={puedeEditar ? "Nuevo patrocinador" : undefined}
           onAction={() => setModal({ tipo: "patrocinador" })}
-          toolbar={toolbar}
+          toolbar={toolbarPatrocinadores}
         >
-          <thead><tr><th>Logo</th><th>Patrocinador</th><th>Contacto</th><th>Aporte</th><th>Eventos</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Logo</th><th>Patrocinador</th><th>Contacto</th><th>Eventos</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
             {cargando ? <tr><td colSpan={7}>Cargando patrocinadores…</td></tr> : visiblesPatrocinadores.map((p) => (
               <tr key={p.id_p}>
                 <td>{p.logo_p ? <img className="admin-thumb" src={p.logo_p} alt={`Logo de ${p.nombre_p}`} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : "—"}</td>
                 <td><strong>{p.nombre_p}</strong>{p.pagina_web_p && <small style={{ display: "block" }}>{p.pagina_web_p}</small>}</td>
                 <td>{p.correo_p ?? "—"}<small style={{ display: "block" }}>{p.telefono_p ?? ""}</small></td>
-                <td>{p.aporte_p ?? "—"}</td>
-                <td>{p.eventos?.length ? p.eventos.map((e) => e.nombre_e).join(", ") : "Sin asignar"}</td>
+                <td>
+                  {p.eventos?.length ? (
+                    <ul className="ptc-lista-eventos">
+                      {p.eventos.map((e) => (
+                        <li key={e.id_e} className="ptc-evento-fila">
+                          <strong>{e.nombre_e}</strong>
+                          {e.pivot?.nivel && <span className={`ptc-nivel ptc-nivel--${e.pivot.nivel}`}>{etiquetaNivel(e.pivot.nivel)}</span>}
+                          {tiposDePivot(e.pivot?.tipos_aporte).map((tipo) => <span key={tipo} className="ptc-tipo">{etiquetaTipo(tipo)}</span>)}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : "Sin asignar"}
+                </td>
                 <td><span className={`admin-badge ${p.estado_p ?? "activo"}`}>{humanizar(p.estado_p ?? "activo")}</span></td>
                 <td><div className="row-actions">
-                  {(puedeEditar || puedeEliminar) && <button type="button" className="table-action" title="Asignar a eventos" onClick={() => setPatrocinadorEventos(p)}><Users size={15} /></button>}
                   {puedeEditar && <button type="button" className="table-action" title="Editar" onClick={() => setModal({ tipo: "patrocinador", item: p })}><Pencil size={15} /></button>}
                   {puedeEliminar && <button type="button" className="table-action danger" title="Eliminar" onClick={() => void eliminar({ tipo: "patrocinador", item: p })}><Trash2 size={15} /></button>}
                 </div></td>
               </tr>
             ))}
-            {!cargando && !visiblesPatrocinadores.length && <tr><td colSpan={7}>{patrocinadores.length ? "No hay patrocinadores que coincidan con la búsqueda." : "No hay patrocinadores registrados."}</td></tr>}
+            {!cargando && !visiblesPatrocinadores.length && <tr><td colSpan={7}>{patrocinadores.length ? "No hay patrocinadores que coincidan con la búsqueda o los filtros." : "No hay patrocinadores registrados."}</td></tr>}
           </tbody>
         </TableSection>
       ) : seccion === "rutas" ? (
@@ -1185,7 +1291,7 @@ export default function AdminCatalogos({
       )}
 
       {modal?.tipo === "patrocinador" && (
-        <PatrocinadorForm item={modal.item} onClose={() => setModal(null)} onSave={guardarPatrocinador} notify={notify} />
+        <PatrocinadorForm item={modal.item} eventos={eventos} onClose={() => setModal(null)} onSave={guardarPatrocinador} notify={notify} />
       )}
       {modal?.tipo === "ruta" && (
         <RutaForm item={modal.item} eventos={opcionesEventos} eventoInicialId={eventoId === "__sin_asignar" ? "" : eventoId} eventosConRuta={eventosConRuta} onClose={() => setModal(null)} onSave={guardarRuta} notify={notify} />
@@ -1199,19 +1305,6 @@ export default function AdminCatalogos({
           nombre={verGpx.nombre}
           onClose={() => setVerGpx(null)}
           onError={(texto) => notify(texto, "error")}
-        />
-      )}
-      {patrocinadorEventos && (
-        <AsignarPatrocinadorModal
-          patrocinador={patrocinadorEventos}
-          eventos={opcionesEventos}
-          puedeEditar={puedeEditar}
-          puedeEliminar={puedeEliminar}
-          onClose={() => setPatrocinadorEventos(null)}
-          onSave={gestionarAsignaciones}
-          onQuitar={quitarAsignacion}
-          confirmar={confirmar}
-          notify={notify}
         />
       )}
     </>
