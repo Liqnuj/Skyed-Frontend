@@ -652,6 +652,14 @@ async misPqr(page = 1, contexto: 'social' | 'deportivo' = 'social'): Promise<Pag
     return data.pqr;
   },
 
+  /** Oculta una PQR solo de la vista indicada; no elimina el registro del usuario. */
+  async ocultar(id: number, vista: 'admin' = 'admin'): Promise<void> {
+    await apiFetch(`/pqr/${id}/ocultar`, {
+      method: 'POST',
+      body: JSON.stringify({ vista }),
+    });
+  },
+
   async crear(payload: CrearPqrPayload): Promise<Pqr> {
     const data = await apiFetch('/pqr', {
       method: 'POST',
