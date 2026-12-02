@@ -5,6 +5,7 @@ import PrincipalWrapper from '../../components/principal/PrincipalWrapper';
 import PrincipalNav from '../../components/principal/PrincipalNav';
 import PrincipalFooter from '../../components/principal/PrincipalFooter';
 import { useEnlaceEntrada } from '../../components/principal/EntradaModulo';
+import { rutaPerfil } from '../../utils/siteContext';
 
 const TICKER_ITEMS: [string, string, string][] = [
   ['g', 'ti-confetti', 'Bodas'],
@@ -23,7 +24,7 @@ export default function HomePage() {
   const { user, verificando } = useAuth();
   const [esperandoVerificacion, setEsperandoVerificacion] = useState(false);
   const esAdmin = user?.roles.some((rol) => rol === 'adminDeportivo' || rol === 'adminSocial') ?? false;
-  const destino = !user ? '/login' : esAdmin ? '/admin' : '/perfil';
+  const destino = !user ? '/login' : rutaPerfil(esAdmin);
   // Entrar a cada módulo sin recargar la página y con su animación de entrada.
   const enlaceSocial = useEnlaceEntrada('social');
   const enlaceDeportivo = useEnlaceEntrada('deportivo');
