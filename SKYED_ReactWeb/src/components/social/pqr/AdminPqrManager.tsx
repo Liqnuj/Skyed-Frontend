@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, ChevronRight, Loader2, Lock, Play, Send, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, EyeOff, Loader2, Lock, Play, Send, X } from 'lucide-react';
 import { pqrService } from '../../../services/socialService';
 import type { EstadoPqr, Pqr, TipoPqr } from '../../../services/socialService';
 import {
@@ -45,8 +45,13 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
   const [tipo, setTipo] = useState<TipoPqr | ''>('');
   const [abierta, setAbierta] = useState<number | null>(null);
   const [pagina, setPagina] = useState(1);
+  const [seleccionadas, setSeleccionadas] = useState<Set<number>>(new Set());
+  const [ocultando, setOcultando] = useState(false);
   // Al cambiar filtros o buscar se vuelve a la página 1.
   useEffect(() => { setPagina(1); }, [filtro, tipo, search]);
+  useEffect(() => {
+    setSeleccionadas((actuales) => new Set([...actuales].filter((id) => pqrs.some((p) => p.id_pqr === id))));
+  }, [pqrs]);
 
   const vencidas = useMemo(() => pqrs.filter((p) => p.vencida).length, [pqrs]);
 
@@ -73,6 +78,45 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
   }, [pqrs, filtro, tipo, search]);
 
   const pag = paginar(visibles, pagina);
+  const idsPagina = pag.filas.map((p) => p.id_pqr);
+  const todasPaginaSeleccionadas = idsPagina.length > 0 && idsPagina.every((id) => seleccionadas.has(id));
+
+  function alternarSeleccion(id: number) {
+    setSeleccionadas((actuales) => {
+      const siguiente = new Set(actuales);
+      if (siguiente.has(id)) siguiente.delete(id);
+      else siguiente.add(id);
+      return siguiente;
+    });
+  }
+
+  function alternarPagina() {
+    setSeleccionadas((actuales) => {
+      const siguiente = new Set(actuales);
+      if (todasPaginaSeleccionadas) idsPagina.forEach((id) => siguiente.delete(id));
+      else idsPagina.forEach((id) => siguiente.add(id));
+      return siguiente;
+    });
+  }
+
+  async function ocultarSeleccionadas() {
+    const ids = [...seleccionadas];
+    if (!ids.length || ocultando) return;
+    if (!window.confirm(`¿Ocultar ${ids.length === 1 ? 'esta PQR' : `estas ${ids.length} PQR`} de la vista del administrador? Los usuarios seguirán viendo sus solicitudes.`)) return;
+    setOcultando(true);
+    try {
+      await Promise.all(ids.map((id) => pqrService.ocultar(id, 'admin')));
+      setSeleccionadas(new Set());
+      if (abierta !== null && ids.includes(abierta)) setAbierta(null);
+      notify(ids.length === 1 ? 'PQR ocultada del panel.' : `${ids.length} PQR ocultadas del panel.`);
+      await onChanged();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudieron ocultar las PQR.', 'error');
+      await onChanged();
+    } finally {
+      setOcultando(false);
+    }
+  }
 
   const tarjetas: { key: Filtro; label: string; estado: EstadoPqr; alerta?: boolean }[] = [
     { key: 'todas', label: 'Todas', estado: 'abierto' },
@@ -130,6 +174,21 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
             ))}
           </select>
         </label>
+        {permitirGestion && seleccionadas.size > 0 && (
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => void ocultarSeleccionadas()}
+            disabled={ocultando}
+          >
+            <EyeOff size={15} aria-hidden="true" />
+            {ocultando
+              ? 'Ocultando...'
+              : seleccionadas.size === 1
+                ? 'Ocultar seleccionada'
+                : `Ocultar ${seleccionadas.size} seleccionadas`}
+          </button>
+        )}
         <span className="pqrx-count">
           {visibles.length} {visibles.length === 1 ? 'solicitud' : 'solicitudes'}
           {total > pqrs.length && ` (se cargaron las ${pqrs.length} más recientes de ${total})`}
@@ -141,6 +200,16 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
           <table className="admin-table pqrx-table">
             <thead>
               <tr>
+                {permitirGestion && (
+                  <th style={{ width: 42 }}>
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todas las PQR de esta página"
+                      checked={todasPaginaSeleccionadas}
+                      onChange={alternarPagina}
+                    />
+                  </th>
+                )}
                 <th>Solicitante</th>
                 <th>Asunto</th>
                 <th>Fase</th>
@@ -163,6 +232,16 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
                     }
                   }}
                 >
+                  {permitirGestion && (
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar PQR ${p.radicado}`}
+                        checked={seleccionadas.has(p.id_pqr)}
+                        onChange={() => alternarSeleccion(p.id_pqr)}
+                      />
+                    </td>
+                  )}
                   <td>
                     <div className="pqrx-who">
                       <span className="pqrx-avatar">
@@ -192,7 +271,7 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
               ))}
               {!visibles.length && (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={permitirGestion ? 7 : 6}>
                     {pqrs.length
                       ? 'Ninguna solicitud coincide con los filtros.'
                       : 'Aún no hay PQRS radicadas.'}
@@ -245,6 +324,7 @@ function CasoPqr({
   const [nota, setNota] = useState('');
   const [accion, setAccion] = useState<'iniciar' | 'resolver' | null>(null);
   const [errorForm, setErrorForm] = useState<string | null>(null);
+  const [ocultando, setOcultando] = useState(false);
 
   const cerrarRef = useRef<HTMLButtonElement>(null);
   // Protección contra doble clic: el ref se actualiza al instante,
@@ -359,6 +439,22 @@ function CasoPqr({
     }
   }
 
+  async function ocultarPqr() {
+    if (!pqr || ocultando) return;
+    if (!window.confirm(`¿Ocultar la PQR ${pqr.radicado} de la vista del administrador? El usuario seguirá viendo su solicitud.`)) return;
+    setOcultando(true);
+    try {
+      await pqrService.ocultar(pqr.id_pqr, 'admin');
+      notify('PQR ocultada del panel.');
+      await onChanged();
+      onClose();
+    } catch (error) {
+      setErrorForm(error instanceof Error ? error.message : 'No se pudo ocultar la PQR.');
+    } finally {
+      setOcultando(false);
+    }
+  }
+
   // Se monta en la raíz del panel (como los demás modales) para quedar por
   // encima de la cabecera y conservar las variables de tema del admin.
   const raiz = document.querySelector('.social-admin, .deportivo-admin') ?? document.body;
@@ -377,9 +473,23 @@ function CasoPqr({
             <h2>{pqr?.asunto_pqr ?? 'Cargando…'}</h2>
             {pqr && <p>Radicada el {fmtFechaHora(pqr.creado_en_pqr)}</p>}
           </div>
-          <button title="Cerrar" ref={cerrarRef} className="icon-btn" onClick={onClose} aria-label="Cerrar">
-            <X size={19} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {permitirGestion && pqr && (
+              <button
+                title="Ocultar esta PQR del panel"
+                type="button"
+                className="icon-btn"
+                onClick={() => void ocultarPqr()}
+                disabled={ocultando}
+                aria-label="Ocultar PQR"
+              >
+                <EyeOff size={18} />
+              </button>
+            )}
+            <button title="Cerrar" ref={cerrarRef} className="icon-btn" onClick={onClose} aria-label="Cerrar">
+              <X size={19} />
+            </button>
+          </div>
         </header>
 
         <div className="pqrx-drawer-body">
