@@ -6,7 +6,14 @@ import PrincipalWrapper from '../../components/principal/PrincipalWrapper';
 import AuthTopbar from '../../components/principal/AuthTopbar';
 import TermsModal from '../../components/shared/TermsModal';
 import Captcha, { type RespuestaCaptcha } from '../../components/shared/Captcha';
-import { errorContrasena, normalizarCorreo } from '../../utils/validaciones';
+import {
+  errorContrasena,
+  errorCorreo,
+  errorFechaNacimiento,
+  errorNombrePersona,
+  errorTelefono,
+  normalizarCorreo,
+} from '../../utils/validaciones';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -23,6 +30,10 @@ export default function RegisterPage() {
   const handleNumberChange = (val: string, setter: React.Dispatch<React.SetStateAction<string>>) => {
     setter(val.replace(/[^0-9]/g, ''));
   };
+  const limpiarDocumento = (valor: string, tipo: string) =>
+    tipo === 'pasaporte'
+      ? valor.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9)
+      : valor.replace(/[^0-9]/g, '').slice(0, 12);
   const [tipoDocumento, setTipoDocumento] = useState('');
   const [documento, setDocumento] = useState('');
   const [nombre, setNombre] = useState('');
@@ -38,6 +49,7 @@ export default function RegisterPage() {
   const [terms, setTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [error, setError] = useState('');
+  const [invalidField, setInvalidField] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [captcha, setCaptcha] = useState<RespuestaCaptcha | null>(null);
@@ -65,63 +77,101 @@ export default function RegisterPage() {
   const hasPasswordError = password.length > 0 && pwdStrength < 100;
   const isMismatch = confirm.length > 0 && password !== confirm;
 
+  const focusInvalidField = (id: string) => {
+    setInvalidField(id);
+    window.requestAnimationFrame(() => {
+      const field = document.getElementById(id);
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+    });
+  };
+  const clearInvalidField = (id: string) => {
+    setInvalidField((actual) => actual === id ? '' : actual);
+  };
+
   async function submit(e: FormEvent) {
       e.preventDefault();
       setError('');
       setSuccessMsg('');
+      setInvalidField('');
 
-      // Validación manual de campos vacíos
-      if (!tipoDocumento || !documento || !nombre || !apellido || !email || !telefono || !fechaNac || !password || !confirm) {
-        setError('Por favor, completa todos los campos obligatorios para continuar.');
-        setTimeout(() => setError(''), 4000); // Ocultar la alerta después de 4 segundos
-        return;
-      }
-
-      // Mismas reglas que el backend: antes la barra de seguridad se ponía
-      // roja pero el formulario dejaba registrarse con "aaaaaaaa", y el
-      // documento o teléfono incompletos llegaban a la API.
-      const motivoFormato =
-        documento.length < 5 || documento.length > 12
-          ? 'El número de documento debe tener entre 5 y 12 dígitos.'
-          : telefono.length < 7 || telefono.length > 15
-            ? 'El teléfono debe tener entre 7 y 15 dígitos.'
-            : errorContrasena(password);
-      if (motivoFormato) {
-        setError(motivoFormato);
+      const rechazar = (mensaje: string, campo: string) => {
+        setError(mensaje);
+        focusInvalidField(campo);
         setTimeout(() => setError(''), 4000);
+      };
+
+      if (!tipoDocumento) {
+        rechazar('Tipo de documento: selecciona una opción.', 'tipoDocumento');
+        return;
+      }
+      if (!documento) {
+        rechazar('Número de documento: escribe tu número.', 'documento');
+        return;
+      }
+      if (tipoDocumento === 'pasaporte' && !/^[A-Z]{2}\d{6,7}$/.test(documento)) {
+        rechazar('Número de pasaporte: escribe 2 letras seguidas de 6 o 7 números (8 o 9 caracteres).', 'documento');
+        return;
+      }
+      if (tipoDocumento !== 'pasaporte' && (documento.length < 5 || documento.length > 12)) {
+        rechazar('Número de documento: debe tener entre 5 y 12 dígitos.', 'documento');
         return;
       }
 
+      const errorNombre = errorNombrePersona(nombre, 'nombre');
+      if (errorNombre) {
+        rechazar(`Nombre: ${errorNombre}`, 'nombre');
+        return;
+      }
+      const errorApellido = errorNombrePersona(apellido, 'apellido');
+      if (errorApellido) {
+        rechazar(`Apellido: ${errorApellido}`, 'apellido');
+        return;
+      }
+
+      const errorEmail = errorCorreo(email);
+      if (errorEmail) {
+        rechazar(`Correo electrónico: ${errorEmail}`, 'email');
+        return;
+      }
+      if (!telefono) {
+        rechazar('Teléfono: ingresa tu número de teléfono.', 'telefono');
+        return;
+      }
+      const errorTelefonoRegistro = errorTelefono(telefono);
+      if (errorTelefonoRegistro) {
+        rechazar(`Teléfono: ${errorTelefonoRegistro}`, 'telefono');
+        return;
+      }
+
+      const errorFecha = errorFechaNacimiento(fechaNac);
+      if (errorFecha) {
+        rechazar(`Fecha de nacimiento: ${errorFecha}`, 'fechaNac');
+        return;
+      }
+      if (!password) {
+        rechazar('Contraseña: escribe una contraseña.', 'password');
+        return;
+      }
+      const errorClave = errorContrasena(password);
+      if (errorClave) {
+        rechazar(`Contraseña: ${errorClave}`, 'password');
+        return;
+      }
+      if (!confirm) {
+        rechazar('Confirmar contraseña: vuelve a escribir tu contraseña.', 'password-confirm');
+        return;
+      }
       if (password !== confirm) {
-        setError('Las contraseñas no coinciden.');
-        setTimeout(() => setError(''), 4000);
+        rechazar('Confirmar contraseña: no coincide con la contraseña.', 'password-confirm');
         return;
       }
-
       if (!terms) {
-        setError('Debes aceptar los términos y condiciones.');
-        setTimeout(() => setError(''), 4000);
+        rechazar('Términos y condiciones: debes aceptar para crear tu cuenta.', 'terms');
         return;
       }
-
       if (!captcha || captcha.respuesta.length < 5) {
-        setError('Escribe los 5 caracteres de la imagen para confirmar que no eres un robot.');
-        setTimeout(() => setError(''), 4000);
-        return;
-      }
-
-      const birthDateObj = new Date(fechaNac);
-      const today = new Date();
-      let age = today.getFullYear() - birthDateObj.getFullYear();
-      const monthDiff = today.getMonth() - birthDateObj.getMonth();
-      
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDateObj.getDate())) {
-        age--;
-      }
-
-      if (age < 10) {
-        setError('Debes tener al menos 10 años para registrarte en la plataforma.');
-        setTimeout(() => setError(''), 4000);
+        rechazar('Código de verificación: escribe los 5 caracteres de la imagen.', 'captcha-response');
         return;
       }
 
@@ -130,7 +180,7 @@ export default function RegisterPage() {
       try {
         await register({
           tipo_documento_u: tipoDocumento,
-          documento_u: parseInt(documento, 10),
+          documento_u: documento,
           nombre_u: nombre,
           apellido_u: apellido,
           telefono_u: telefono,
@@ -155,7 +205,29 @@ export default function RegisterPage() {
         }, 2500);
 
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
+        const mensaje = err instanceof Error ? err.message : 'No se pudo crear la cuenta.';
+        const mensajeNormalizado = mensaje.toLocaleLowerCase();
+        const campo = mensajeNormalizado.includes('captcha') || mensajeNormalizado.includes('verificación')
+          ? 'captcha-response'
+          : mensajeNormalizado.includes('correo') || mensajeNormalizado.includes('email')
+            ? 'email'
+            : mensajeNormalizado.includes('documento') || mensajeNormalizado.includes('pasaporte')
+              ? 'documento'
+              : mensajeNormalizado.includes('teléfono') || mensajeNormalizado.includes('telefono')
+                ? 'telefono'
+                : mensajeNormalizado.includes('nacimiento') || mensajeNormalizado.includes('fecha')
+                  ? 'fechaNac'
+                  : mensajeNormalizado.includes('contraseña') || mensajeNormalizado.includes('password')
+                    ? 'password'
+                      : mensajeNormalizado.includes('apellido')
+                        ? 'apellido'
+                        : mensajeNormalizado.includes('nombre')
+                          ? 'nombre'
+                          : mensajeNormalizado.includes('términos') || mensajeNormalizado.includes('terminos')
+                            ? 'terms'
+                    : '';
+        if (campo) focusInvalidField(campo);
+        setError(mensaje);
         setTimeout(() => setError(''), 4000);
         setIntentoCaptcha((n) => n + 1);
       }
@@ -243,9 +315,17 @@ export default function RegisterPage() {
                   <select
                     id="tipoDocumento"
                     className="form-select"
+                    data-state={invalidField === 'tipoDocumento' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'tipoDocumento' || undefined}
                     required
                     value={tipoDocumento}
-                    onChange={(e) => setTipoDocumento(e.target.value)}
+                    onChange={(e) => {
+                      const tipo = e.target.value;
+                      setTipoDocumento(tipo);
+                      setDocumento((actual) => limpiarDocumento(actual, tipo));
+                      clearInvalidField('tipoDocumento');
+                      clearInvalidField('documento');
+                    }}
                   >
                     <option value="">Selecciona</option>
                     <option value="cedula_ciudadania">Cédula de ciudadanía</option>
@@ -263,13 +343,23 @@ export default function RegisterPage() {
                     type="text"
                     id="documento"
                     className="form-input"
-                    placeholder={tipoDocumento ? 'Escribe tu número' : 'Selecciona primero el tipo'}
-                    maxLength={12}
+                    data-state={invalidField === 'documento' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'documento' || undefined}
+                    placeholder={tipoDocumento === 'pasaporte' ? 'Ej. AB123456' : tipoDocumento ? 'Escribe tu número' : 'Selecciona primero el tipo'}
+                    inputMode={tipoDocumento === 'pasaporte' ? 'text' : 'numeric'}
+                    autoCapitalize="characters"
+                    maxLength={tipoDocumento === 'pasaporte' ? 9 : 12}
                     disabled={!tipoDocumento}
                     required
                     value={documento}
-                    onChange={(e) => handleNumberChange(e.target.value, setDocumento)}
+                    onChange={(e) => {
+                      setDocumento(limpiarDocumento(e.target.value, tipoDocumento));
+                      clearInvalidField('documento');
+                    }}
                   />
+                  {tipoDocumento === 'pasaporte' && (
+                    <div className="form-hint">2 letras seguidas de 6 o 7 números (8 o 9 caracteres).</div>
+                  )}
                 </div>
               </div>
 
@@ -283,12 +373,17 @@ export default function RegisterPage() {
                     type="text"
                     id="nombre"
                     className="form-input"
+                    data-state={invalidField === 'nombre' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'nombre' || undefined}
                     placeholder="Juan"
                     maxLength={50}
                     autoComplete="given-name"
                     required
                     value={nombre}
-                    onChange={(e) => handleNameChange(e.target.value, setNombre)}
+                    onChange={(e) => {
+                      handleNameChange(e.target.value, setNombre);
+                      clearInvalidField('nombre');
+                    }}
                   />
                 </div>
 
@@ -300,12 +395,17 @@ export default function RegisterPage() {
                     type="text"
                     id="apellido"
                     className="form-input"
+                    data-state={invalidField === 'apellido' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'apellido' || undefined}
                     placeholder="Pérez"
                     maxLength={50}
                     autoComplete="family-name"
                     required
                     value={apellido}
-                    onChange={(e) => handleNameChange(e.target.value, setApellido)}
+                    onChange={(e) => {
+                      handleNameChange(e.target.value, setApellido);
+                      clearInvalidField('apellido');
+                    }}
                   />
                 </div>
               </div>
@@ -323,12 +423,17 @@ export default function RegisterPage() {
                   type="email"
                   id="email"
                   className="form-input"
+                  data-state={invalidField === 'email' ? 'invalid' : undefined}
+                  aria-invalid={invalidField === 'email' || undefined}
                   placeholder="nombre@correo.com"
                   autoComplete="email"
                   maxLength={80}
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    clearInvalidField('email');
+                  }}
                 />
               </div>
 
@@ -342,12 +447,17 @@ export default function RegisterPage() {
                     type="text"
                     id="telefono"
                     className="form-input"
+                    data-state={invalidField === 'telefono' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'telefono' || undefined}
                     placeholder="3001234567"
                     inputMode="numeric"
                     maxLength={15}
                     required
                     value={telefono}
-                    onChange={(e) => handleNumberChange(e.target.value, setTelefono)}
+                    onChange={(e) => {
+                      handleNumberChange(e.target.value, setTelefono);
+                      clearInvalidField('telefono');
+                    }}
                   />
                   <div className="form-hint">Solo números (7-15)</div>
                 </div>
@@ -360,10 +470,15 @@ export default function RegisterPage() {
                     type="date"
                     id="fechaNac"
                     className="form-input"
+                    data-state={invalidField === 'fechaNac' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'fechaNac' || undefined}
                     required
                     max={maxDateString} // Añade esta línea
                     value={fechaNac}
-                    onChange={(e) => setFechaNac(e.target.value)}
+                    onChange={(e) => {
+                      setFechaNac(e.target.value);
+                      clearInvalidField('fechaNac');
+                    }}
                   />
                   <div className="form-hint">Debes tener al menos 10 años para registrarte.</div>
                 </div>
@@ -379,12 +494,17 @@ export default function RegisterPage() {
                     type={showPass ? 'text' : 'password'}
                     id="password"
                     className="form-input"
+                    data-state={invalidField === 'password' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'password' || undefined}
                     placeholder="••••••••"
                     autoComplete="new-password"
                     maxLength={50}
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      clearInvalidField('password');
+                    }}
                     style={{
                       borderColor: hasPasswordError ? '#fca5a5' : undefined,
                       outline: 'none'
@@ -437,12 +557,17 @@ export default function RegisterPage() {
                     type={showConfirm ? 'text' : 'password'}
                     id="password-confirm"
                     className="form-input"
+                    data-state={invalidField === 'password-confirm' ? 'invalid' : undefined}
+                    aria-invalid={invalidField === 'password-confirm' || undefined}
                     placeholder="••••••••"
                     autoComplete="new-password"
                     maxLength={50}
                     required
                     value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
+                    onChange={(e) => {
+                      setConfirm(e.target.value);
+                      clearInvalidField('password-confirm');
+                    }}
                     style={{
                       borderColor: isMismatch ? '#fca5a5' : undefined,
                       outline: 'none'
@@ -482,8 +607,13 @@ export default function RegisterPage() {
                 <input
                   type="checkbox"
                   id="terms"
+                  className={invalidField === 'terms' ? 'invalid' : undefined}
+                  aria-invalid={invalidField === 'terms' || undefined}
                   checked={terms}
-                  onChange={(e) => setTerms(e.target.checked)}
+                  onChange={(e) => {
+                    setTerms(e.target.checked);
+                    clearInvalidField('terms');
+                  }}
                 />
                 <label htmlFor="terms">
                   Acepto los{' '}
@@ -507,7 +637,12 @@ export default function RegisterPage() {
               </div>
 
               {/* NO SOY UN ROBOT */}
-              <Captcha key={intentoCaptcha} onCambio={setCaptcha} />
+              <Captcha
+                key={intentoCaptcha}
+                onCambio={setCaptcha}
+                onEntrada={() => clearInvalidField('captcha-response')}
+                invalido={invalidField === 'captcha-response'}
+              />
 
               {/* BOTÓN REGISTRO */}
             <button title={loading ? 'Creando cuenta…' : 'Crear tu cuenta en SKYED'} type="submit" className="form-submit" disabled={loading}>
