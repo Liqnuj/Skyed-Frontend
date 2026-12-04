@@ -44,6 +44,7 @@ import {
   BarChart3,
   MessageSquareText,
   Flag,
+  BookOpen,
 } from "lucide-react";
 import { ResumenEventoModal, Indicador, BarraProgreso, ListaValores } from "../../components/shared/ResumenEvento";
 
@@ -64,7 +65,7 @@ import { useConfirmacion } from "../../components/shared/ConfirmDialog";
 import { useAvisos, type Avisar } from "../../components/shared/Avisos";
 import { CargandoPanel, NumeroAnimado } from "../../components/shared/AdminMotion";
 import AdminFooter from "../../components/shared/AdminFooter";
-import { RolesModal, RolesDeUsuario, UsuarioModal, EditarUsuarioModal, puedeEditarUsuario, Avatar, esAdmin, perteneceAlModulo, type UsuarioFila } from "../../components/deportivo/UsuariosAdmin";
+import { RolesModal, RolesDeUsuario, UsuarioModal, EditarUsuarioModal, puedeEditarUsuario, Avatar, esAdmin, esSuperAdminRoles, perteneceAlModulo, type UsuarioFila } from "../../components/deportivo/UsuariosAdmin";
 import AdminCatalogos, { EstacionForm, PatrocinadorForm, RutaForm, listarTodo, type CatalogoDeportivo, type EventoOpcion, type Patrocinador, type RutaEvento } from "../../components/deportivo/AdminCatalogos";
 import {
   AsignacionesPatrocinioEvento,
@@ -80,6 +81,7 @@ import AsistentesPanel from "../../features/asistentes/AsistentesPanel";
 import { usePermisos } from "../../context/PermisosContext";
 import { primeraSeccionPermitida } from "../../types/permisos";
 import AyudaAdmin from "../../pages/admin/AyudaAdmin";
+import GuiaAdmin from "../../components/shared/GuiaAdmin";
 import { limpiarCampoValidacion, validarFormularioDeportivo } from "../../utils/validarFormularioDeportivo";
 import { DRAFT_PREFIX, capitalizeFirst, clearDrafts, usePersistentState } from "../../utils/borradorFormulario";
 
@@ -88,6 +90,7 @@ type Confirmar = ReturnType<typeof useConfirmacion>["confirmar"];
 // (aislado bajo .deportivo-admin). Los extras son lo propio de este panel.
 import "../../styles/deportivo/Admin.css";
 import "../../styles/deportivo/AdminExtras.css";
+import "../../styles/shared/accesibilidadAdmin.css";
 
 type Section =
   | "inicio"
@@ -103,10 +106,11 @@ type Section =
   | "asistentes"
   | "copias"
   | "ajustes"
-  | "ayuda";
+  | "ayuda"
+  | "guia";
 
 const SECCIONES: Section[] = ["inicio", "eventos", "patrocinadores", "rutas", "estaciones", "inscripciones", "acceso", "resultados", "kits", "pqr", "usuarios", "reportes", "copias",
- "asistentes", "ajustes", "ayuda"];
+ "asistentes", "ajustes", "ayuda", "guia"];
 
 const seccionDelegable = (seccion: string) =>
   seccion === "patrocinadores" || seccion === "rutas" || seccion === "estaciones"
@@ -1049,7 +1053,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
   };
 
   useEffect(() => {
-    if (!controlPermisos.cargando && controlPermisos.esAsistente &&
+    if (!controlPermisos.cargando && controlPermisos.esAsistente && section !== "guia" &&
       (!controlPermisos.puedeVerSeccion(section) || section === "asistentes" || section === "copias" || section === "ajustes" || section === "reportes")) {
 
       const primera = controlPermisos.primeraSeccion ?? primeraSeccionPermitida("deportivo", controlPermisos.permisos);
@@ -1189,13 +1193,13 @@ const [pqrTotal, setPqrTotal] = useState(0);
   if (controlPermisos.esAsistente && !controlPermisos.primeraSeccion) {
     return <main className="deportivo-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" onClick={logout}>Cerrar sesión</button></section></main>;
   }
-  if (controlPermisos.esAsistente &&
+  if (controlPermisos.esAsistente && section !== "guia" &&
     (section === "asistentes" || section === "copias" || section === "ajustes" || section === "reportes" || !controlPermisos.puedeVerSeccion(seccionDelegable(section)))) {
 
     return <CargandoPanel modulo="deportivo" />;
   }
   const seccionesPanel = controlPermisos.esAsistente
-    ? SECCIONES.filter((key) => key !== "asistentes" && key !== "copias" && key !== "ajustes" && key !== "reportes" && controlPermisos
+    ? SECCIONES.filter((key) => key === "guia" || key !== "asistentes" && key !== "copias" && key !== "ajustes" && key !== "reportes" && controlPermisos
 .puedeVerSeccion(seccionDelegable(key)))
     : SECCIONES;
 
@@ -1217,6 +1221,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
     copias: { label: "Copias de seguridad", icon: DatabaseBackup },
     ajustes: { label: "Ajustes", icon: Settings },
     ayuda: { label: "Administrar ayuda", icon: LifeBuoy },
+    guia: { label: "Guía del panel", icon: BookOpen },
   };
 
   const gruposNavegacion: Array<{ titulo: string; secciones: Section[] }> = [
@@ -1224,7 +1229,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
     { titulo: "GESTIÓN", secciones: ["acceso", "kits", "patrocinadores", "resultados", "pqr", "reportes"] },
 
     { titulo: "LOGÍSTICA", secciones: ["rutas", "estaciones"] },
-    { titulo: "CUENTA", secciones: ["asistentes", "copias", "ajustes", "ayuda"] },
+    { titulo: "CUENTA", secciones: ["guia", "asistentes", "copias", "ajustes", "ayuda"] },
   ];
   const conteosNavegacion: Partial<Record<Section, number>> = {
     eventos: eventos.length,
@@ -1413,7 +1418,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
             <span className="admin-eyebrow">ADMINISTRACIÓN</span>
             <h1 key={section}>{sectionMeta[section].label}</h1>
           </div>
-          {section !== "acceso" && section !== "inicio" && section !== "ajustes" && section !== "copias" && (
+          {section !== "acceso" && section !== "inicio" && section !== "ajustes" && section !== "copias" && section !== "guia" && (
             <label className="admin-search">
               <Search size={17} />
               <input
@@ -1908,6 +1913,9 @@ const [pqrTotal, setPqrTotal] = useState(0);
         {section === "ayuda" && (
           <AyudaAdmin modulo="deportivo" />
         )}
+        {section === "guia" && (
+          <GuiaAdmin modulo="deportivo" onIr={(s) => { if (SECCIONES.includes(s as Section)) selectSection(s as Section); }} />
+        )}
 
         <AdminFooter modulo="deportivo" />
       </main>
@@ -2025,6 +2033,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
           usuarioId={editing.id_u}
           yoId={user.id}
           existentes={users}
+          puedeCambiarDocumento={esSuperAdminRoles(user.roles ?? [])}
           onClose={closeModal}
           notify={notify}
           onGuardado={async () => { closeModal(); await loadAll(); }}

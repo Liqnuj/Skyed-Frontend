@@ -1,0 +1,51 @@
+/* Pantalla de carga entre páginas (components/shared/CargaNavegacion.tsx).
+   Mismo diseño que la pantalla de carga inicial de index.html. */
+.cn-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99980; /* debajo de "Guardando…" (CargaGlobal) */
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #050f1f, #0b1730 45%, #2a1458);
+  color: #fff;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: center;
+  /* Sin desvanecido de entrada: debe tapar la página desde el primer cuadro. */
+}
+.cn-overlay.cn-social { background: linear-gradient(150deg, #0d0519, #1a0a2e 45%, #2d1454); }
+.cn-overlay.cn-deportivo { background: linear-gradient(150deg, #050f1f, #091d36 45%, #0749a7); }
+.cn-overlay.is-sale { animation: cnSale .28s ease both; }
+
+.cn-aro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 1.2rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .2);
+}
+.cn-aro::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: #9b7bff;
+  border-right-color: #3bc0d4;
+  animation: cnGiro 1s linear infinite;
+}
+.cn-social .cn-aro::before { border-top-color: #e8c97a; border-right-color: #c026d3; }
+.cn-deportivo .cn-aro::before { border-top-color: #7fe3ee; border-right-color: #2c9caf; }
+.cn-aro img { width: 58%; height: 58%; object-fit: contain; }
+.cn-centro p { margin: 0; font-size: 1rem; color: rgba(255, 255, 255, .8); }
+
+@keyframes cnGiro { to { transform: rotate(360deg); } }
+@keyframes cnSale { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-overlay.is-sale { animation-duration: .01s; }
+  .cn-aro::before { animation-duration: 3s; }
+}

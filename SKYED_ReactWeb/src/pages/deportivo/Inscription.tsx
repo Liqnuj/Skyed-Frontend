@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import Protected from '../../components/Protected';
 import SportWrapper from '../../components/deportivo/SportWrapper';
 import TermsModal from '../../components/shared/TermsModal';
+import { useConfirmacion } from '../../components/shared/ConfirmDialog';
 import VerRutaEvento from '../../components/deportivo/VerRutaEvento';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../services/api';
@@ -471,6 +472,8 @@ function InscriptionWizard() {
   const { id } = useParams();
   const nav = useNavigate();
   const { user } = useAuth();
+  // Aviso final antes de enviar: confirmada la inscripción no hay cancelación ni devolución.
+  const { confirmar, dialogo } = useConfirmacion();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [evento, setEvento] = useState<EventoInscripcion | null>(null);
@@ -1040,6 +1043,13 @@ function InscriptionWizard() {
         numero_dorsal_inv: evento?.kit && invDeseaKit ? (invDorsal || null) : null,
       };
     }
+
+    const acepta = await confirmar({
+      titulo: 'Antes de confirmar tu inscripción',
+      mensaje: 'Una vez confirmada, la inscripción no se podrá cancelar ni se harán devoluciones del dinero pagado (salvo que el evento sea cancelado oficialmente). ¿Deseas continuar?',
+      confirmar: 'Sí, confirmar inscripción',
+    });
+    if (!acepta) return;
 
     setEnviando(true);
 
@@ -1876,8 +1886,8 @@ function InscriptionWizard() {
               <Seccion numero={2} icono="ti-shield-check" titulo="Antes de la salida" subtitulo="Lee y acepta para confirmar tu cupo.">
                 <div className="insc-terminos">
                   <p>
-                    Al confirmar aceptas que: la inscripción es <b>personal e intransferible</b>; SKYED <b>no hace reembolsos</b> una vez
-                    confirmada, salvo cancelación oficial del evento; participas bajo tu propia responsabilidad; y autorizas el uso de
+                    Al confirmar aceptas que: la inscripción es <b>personal e intransferible</b>; una vez confirmada <b>no se puede cancelar
+                    ni hay devoluciones</b> del dinero, salvo cancelación oficial del evento; participas bajo tu propia responsabilidad; y autorizas el uso de
                     fotos y videos del evento con fines promocionales.
                   </p>
                 </div>
@@ -2001,6 +2011,7 @@ function InscriptionWizard() {
         onAccept={() => setAceptaTerminos(true)}
         variant="deportivo"
       />
+      {dialogo}
     </div>
   );
 }

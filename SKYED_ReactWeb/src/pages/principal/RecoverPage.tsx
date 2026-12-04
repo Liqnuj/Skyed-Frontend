@@ -12,20 +12,10 @@ export default function RecoverPage() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState(['', '', '', '', '', '']);
   
-  // ESTADOS PARA RECUPERACIÓN POR DOCUMENTO
-  const [recoveryMethod, setRecoveryMethod] = useState<'email' | 'document'>('email');
-  const [docType, setDocType] = useState('');
-  const [docNumber, setDocNumber] = useState('');
-  const limpiarDocumento = (valor: string, tipo: string) =>
-    tipo === 'pasaporte'
-      ? valor.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9)
-      : valor.replace(/\D/g, '').slice(0, 12);
-  const [maskedEmail, setMaskedEmail] = useState(''); // Para mostrar en el Paso 2 sin revelar el correo completo
-  /** Con quién se identifica la persona en los pasos 2 y 3: su correo o su documento. */
-  const identidad = () => (recoveryMethod === 'document'
-    ? { tipo_documento_u: docType, documento_u: docNumber }
-    : { correo_u: email });
-  
+  const [maskedEmail, setMaskedEmail] = useState(''); // Correo que se muestra en el Paso 2
+  /** La recuperación es solo por correo: los pasos 2 y 3 identifican a la persona con él. */
+  const identidad = () => ({ correo_u: email.trim().toLowerCase() });
+
   
   // Estados para las contraseñas
   const [password, setPassword] = useState('');
@@ -75,37 +65,16 @@ export default function RecoverPage() {
     setLoading(true);
 
     try {
-      if (recoveryMethod === 'email') {
-        if (!email) throw new Error('Por favor, ingresa tu correo electrónico.');
-        
-        await apiFetch('/enviar-codigo-recuperacion', {
-          method: 'POST',
-          body: JSON.stringify({ correo_u: email }),
-        });
-        setMaskedEmail(email); // Mostramos el correo completo si lo digitó el usuario
-      } else {
-        if (!docType) throw new Error('Tipo de documento: selecciona una opción.');
-        if (!docNumber) throw new Error('Número de documento: ingresa tu número.');
-        if (docType === 'pasaporte' && !/^[A-Z]{2}\d{6,7}$/.test(docNumber)) {
-          throw new Error('Número de pasaporte: escribe 2 letras seguidas de 6 o 7 números.');
-        }
-        if (docType !== 'pasaporte' && (docNumber.length < 5 || docNumber.length > 12)) {
-          throw new Error('Número de documento: debe tener entre 5 y 12 dígitos.');
-        }
+      const correo = email.trim().toLowerCase();
+      if (!correo) throw new Error('Por favor, ingresa tu correo electrónico.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw new Error('Escribe un correo válido, por ejemplo nombre@correo.com.');
 
-        // Petición a la nueva ruta de Laravel que crearemos
-        const response = await apiFetch('/enviar-codigo-documento', { 
-          method: 'POST',
-          body: JSON.stringify({ tipo_documento_u: docType, documento_u: docNumber }),
-        });
-        
-        // Solo llega el correo enmascarado (por privacidad el servidor ya no envía el real):
-        // los Pasos 2 y 3 identifican a la persona con su documento.
-        setEmail('');
-        setMaskedEmail(response.email_enmascarado);
-      }
-      
-      setStep(2); 
+      await apiFetch('/enviar-codigo-recuperacion', {
+        method: 'POST',
+        body: JSON.stringify({ correo_u: correo }),
+      });
+      setMaskedEmail(correo);
+      setStep(2);
     } catch (err) {
       let errorMessage = err instanceof Error ? err.message : 'Error al enviar el código';
       if (
@@ -289,90 +258,23 @@ export default function RecoverPage() {
                   Olvidé mi contraseña
                 </h2>
                 <p className="auth-subheading" style={{ textAlign: 'left', marginBottom: '20px' }}>
-                  Selecciona cómo quieres buscar tu cuenta.
+                  Escribe el correo con el que te registraste y te enviaremos un código de verificación.
                 </p>
 
-                
-                {/* Selector de Método */}
-                <div className="recovery-method">
-                  <label className="recovery-method__label">
-                    <input
-                      type="radio"
-                      checked={recoveryMethod === 'email'}
-                      onChange={() => {
-                        setRecoveryMethod('email');
-                        setError('');
-                      }}
-                    />
-                    Correo
+                <div className="form-group">
+                  <label className="form-label" htmlFor="email">
+                    Correo electrónico <span className="req">*</span>
                   </label>
-
-                  <label className="recovery-method__label">
-                    <input
-                      type="radio"
-                      checked={recoveryMethod === 'document'}
-                      onChange={() => {
-                        setRecoveryMethod('document');
-                        setError('');
-                      }}
-                    />
-                    Documento
-                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    className="form-input"
+                    placeholder="nombre@correo.com"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
                 </div>
-
-
-                {recoveryMethod === 'email' ? (
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="email">
-                      Correo electrónico <span className="req">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      className="form-input"
-                      placeholder="nombre@correo.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', gap: '15px', marginBottom: '15px' }}>
-                    <div className="form-group" style={{ flex: '1', marginBottom: 0 }}>
-                      <label className="form-label">Tipo <span className="req">*</span></label>
-                      <select 
-                        className="form-input" 
-                        value={docType} 
-                        required
-                        onChange={(e) => {
-                          const tipo = e.target.value;
-                          setDocType(tipo);
-                          setDocNumber((actual) => limpiarDocumento(actual, tipo));
-                        }}
-                      >
-                        <option value="">Selecciona</option>
-                        <option value="cedula_ciudadania">Cédula de ciudadanía</option>
-                        <option value="tarjeta_identidad">Tarjeta de identidad</option>
-                        <option value="cedula_extranjeria">Cédula de extranjería</option>
-                        <option value="pasaporte">Pasaporte</option>
-                      </select>
-                    </div>
-                    <div className="form-group" style={{ flex: '2', marginBottom: 0 }}>
-                      <label className="form-label">Número <span className="req">*</span></label>
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder={docType === 'pasaporte' ? 'Ej. AB123456' : docType ? 'Escribe tu número' : 'Selecciona primero el tipo'}
-                        inputMode={docType === 'pasaporte' ? 'text' : 'numeric'}
-                        autoCapitalize="characters"
-                        maxLength={docType === 'pasaporte' ? 9 : 12}
-                        disabled={!docType}
-                        required
-                        value={docNumber}
-                        onChange={(e) => setDocNumber(limpiarDocumento(e.target.value, docType))}
-                      />
-                    </div>
-                  </div>
-                )}
 
                 <button title={loading ? 'Enviando código…' : 'Enviar el código de verificación a tu correo'} type="submit" className="form-submit" disabled={loading} style={{ width: '100%', marginTop: '10px' }}>
                   {loading ? 'Enviando código...' : 'Enviar código'}

@@ -220,6 +220,17 @@
   border-bottom: 0;
 }
 
+/* Los módulos pintan en modo oscuro todas las etiquetas <section> (fondo negro
+   en Principal, fondo del módulo en Deportivo) y heredan el color de los textos.
+   Dentro del modal cada apartado debe quedar transparente y con sus colores. */
+.skyed-modal .skyed-modal__body section.modal-section {
+  background: transparent;
+  color: #e0e7f0;
+}
+.skyed-modal .skyed-modal__body .modal-section__content h3 { color: #fff; }
+.skyed-modal .skyed-modal__body .modal-section__content p,
+.skyed-modal .skyed-modal__body .modal-section__content li { color: #e0e7f0; }
+
 .modal-section__num {
   color: color-mix(in srgb, var(--accent, #3b82f6) 65%, white 5%);
   opacity: .8;

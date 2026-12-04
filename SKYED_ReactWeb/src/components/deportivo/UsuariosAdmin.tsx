@@ -1036,8 +1036,10 @@ interface FormEdicion {
   estado: string;
 }
 
-export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], onClose, onGuardado, notify }: {
+export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], puedeCambiarDocumento = false, onClose, onGuardado, notify }: {
   usuarioId: number;
+  /** Solo el super administrador puede corregir el documento (el backend lo verifica igual). */
+  puedeCambiarDocumento?: boolean;
   /** El administrador que edita: no puede desactivarse a sí mismo. */
   yoId: number;
   existentes?: Array<{ id_u: number; correo_u: string }>;
@@ -1101,8 +1103,9 @@ export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], onClose, 
     const doc = form.documento;
     const correo = form.correo.trim();
     return {
-      tipo: form.tipo ? null : "Selecciona el tipo de documento.",
-      documento: errorDocumento(form.tipo, doc),
+      // Si no puede cambiar el documento no se valida (queda como está guardado).
+      tipo: !puedeCambiarDocumento || form.tipo ? null : "Selecciona el tipo de documento.",
+      documento: puedeCambiarDocumento ? errorDocumento(form.tipo, doc) : null,
       nombre: errorNombrePersona(form.nombre, "nombre"),
       apellido: errorNombrePersona(form.apellido, "apellido"),
       correo: errorCorreo(correo) ?? (correosDeOtros.has(normalizarCorreo(correo)) ? "Ya existe otro usuario con este correo." : null),
@@ -1111,7 +1114,7 @@ export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], onClose, 
         : form.telefono.length < 7 || form.telefono.length > 15 ? "El teléfono debe tener entre 7 y 15 dígitos." : null,
       fecha: errorFechaNacimiento(form.fecha, 10),
     };
-  }, [form, correosDeOtros]);
+  }, [form, correosDeOtros, puedeCambiarDocumento]);
 
   const set = (campo: keyof FormEdicion, valor: string) => {
     setErrorApi(null);
@@ -1129,8 +1132,8 @@ export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], onClose, 
   const cambios = useMemo(() => {
     if (!form || !original) return {};
     const datos: Record<string, unknown> = {};
-    if (form.tipo !== original.tipo) datos.tipo_documento_u = form.tipo;
-    if (form.documento !== original.documento) datos.documento_u = reglaDocumento(form.tipo).alfanumerico ? form.documento : parseInt(form.documento, 10);
+    if (puedeCambiarDocumento && form.tipo !== original.tipo) datos.tipo_documento_u = form.tipo;
+    if (puedeCambiarDocumento && form.documento !== original.documento) datos.documento_u = reglaDocumento(form.tipo).alfanumerico ? form.documento : parseInt(form.documento, 10);
     if (form.nombre.trim() !== original.nombre) datos.nombre_u = form.nombre.trim().replace(/\s{2,}/g, " ");
     if (form.apellido.trim() !== original.apellido) datos.apellido_u = form.apellido.trim().replace(/\s{2,}/g, " ");
     if (normalizarCorreo(form.correo) !== normalizarCorreo(original.correo)) datos.correo_u = normalizarCorreo(form.correo);
@@ -1193,7 +1196,7 @@ export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], onClose, 
           <div className="form-grid">
             <label className={`admin-field ${claseCampo("tipo")}`}>
               <span>Tipo de documento</span>
-              <select data-campo="tipo" value={form.tipo} onChange={(e) => { set("tipo", e.target.value); set("documento", limpiarDocumento(e.target.value, form.documento)); tocar("tipo"); }} onBlur={() => tocar("tipo")} {...ariaCampo("tipo")}>
+              <select data-campo="tipo" value={form.tipo} disabled={!puedeCambiarDocumento} title={puedeCambiarDocumento ? undefined : "Solo el super administrador puede cambiar el documento"} onChange={(e) => { set("tipo", e.target.value); set("documento", limpiarDocumento(e.target.value, form.documento)); tocar("tipo"); }} onBlur={() => tocar("tipo")} {...ariaCampo("tipo")}>
                 <option value="">Selecciona</option>
                 {TIPOS_DOCUMENTO.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 {form.tipo && !TIPOS_DOCUMENTO.some((t) => t.value === form.tipo) && <option value={form.tipo}>{form.tipo}</option>}
@@ -1202,8 +1205,9 @@ export function EditarUsuarioModal({ usuarioId, yoId, existentes = [], onClose, 
             </label>
             <label className={`admin-field ${claseCampo("documento")}`}>
               <span>{reglaDocumento(form.tipo).etiqueta}</span>
-              <input data-campo="documento" inputMode={reglaDocumento(form.tipo).alfanumerico ? "text" : "numeric"} autoCapitalize="characters" maxLength={12} placeholder={reglaDocumento(form.tipo).placeholder} value={form.documento} onChange={(e) => set("documento", limpiarDocumento(form.tipo, e.target.value))} onBlur={() => tocar("documento")} {...ariaCampo("documento")} />
+              <input data-campo="documento" readOnly={!puedeCambiarDocumento} aria-readonly={!puedeCambiarDocumento || undefined} title={puedeCambiarDocumento ? undefined : "Solo el super administrador puede cambiar el documento"} inputMode={reglaDocumento(form.tipo).alfanumerico ? "text" : "numeric"} autoCapitalize="characters" maxLength={12} placeholder={reglaDocumento(form.tipo).placeholder} value={form.documento} onChange={(e) => set("documento", limpiarDocumento(form.tipo, e.target.value))} onBlur={() => tocar("documento")} {...ariaCampo("documento")} />
               <ErrorCampo id="usr-ed-err-documento" texto={visible("documento")} />
+              {!puedeCambiarDocumento && <small className="field-hint">Solo el super administrador puede cambiar el documento.</small>}
             </label>
             <label className={`admin-field ${claseCampo("nombre")}`}>
               <span>Nombres</span>

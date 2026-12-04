@@ -3000,3 +3000,25 @@
 .mod-social .pf-voucher-error { margin: 0; color: #c0293b; font-size: calc(.82rem * var(--fs-scale, 1)); }
 .mod-social.dark-mode .pf-voucher-error { color: #f19ac0; }
 @media (prefers-reduced-motion: reduce) { .mod-social .pf-voucher-spin { animation: none; } }
+/* Nota bajo el documento: no se edita desde el perfil (solo el super administrador lo corrige). */
+.perfil-doc-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: .4rem;
+  margin: .35rem 0 .2rem;
+  font-size: .82rem;
+  line-height: 1.45;
+  opacity: .78;
+}
+.perfil-doc-nota i { margin-top: .1rem; }
+
+/* Aviso de política: una reserva confirmada no se cancela ni tiene devolución. */
+.pf-politica-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: .45rem;
+  margin: .75rem 0 0;
+  font-size: .85rem;
+  line-height: 1.45;
+  opacity: .8;
+}

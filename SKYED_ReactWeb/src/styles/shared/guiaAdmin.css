@@ -1,0 +1,260 @@
+/* Guía del panel de administración (components/shared/GuiaAdmin.tsx).
+   Usa los colores de cada panel (--admin-*), en modo claro y oscuro. */
+.gad {
+  container: gad / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--admin-text);
+}
+
+.gad-hero {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 35%, var(--admin-line));
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--admin-accent) 16%, transparent) 0%, transparent 55%),
+    var(--admin-surface);
+}
+.gad-hero-icono {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 55%, #1e3a8a));
+}
+.gad-hero h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; color: var(--admin-text); }
+.gad-hero p { margin: 0; max-width: 760px; font-size: 13.5px; line-height: 1.55; color: var(--admin-muted); }
+
+.gad-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gad-pestanas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-line);
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gad-pestanas button:hover { color: var(--admin-text); border-color: var(--admin-accent); }
+.gad-pestanas button.activa {
+  color: #fff;
+  border-color: var(--admin-accent);
+  background: var(--admin-accent);
+}
+
+.gad-panel {
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--admin-line);
+  background: var(--admin-surface);
+}
+
+/* Recorrido */
+.gad-capturas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.gad-capturas button {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--admin-line);
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gad-capturas button.activa {
+  border-color: var(--admin-accent);
+  background: color-mix(in srgb, var(--admin-accent) 12%, transparent);
+  color: var(--admin-accent);
+}
+
+.gad-recorrido {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.gad-figura { margin: 0; }
+.gad-imagen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--admin-line);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .45);
+}
+.gad-imagen img { display: block; width: 100%; height: auto; }
+.gad-punto {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: #e11d48;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, .28), 0 6px 14px rgba(0, 0, 0, .35);
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.gad-punto:hover,
+.gad-punto.activo,
+.gad-punto:focus-visible {
+  transform: translate(-50%, -50%) scale(1.25);
+  box-shadow: 0 0 0 7px rgba(225, 29, 72, .32), 0 6px 14px rgba(0, 0, 0, .35);
+  outline: none;
+}
+.gad-figura figcaption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--admin-muted);
+}
+
+.gad-leyenda h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--admin-text); }
+.gad-leyenda ol { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.gad-leyenda li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--admin-line);
+  transition: border-color .15s ease, background .15s ease;
+}
+.gad-leyenda li.activo {
+  border-color: #e11d48;
+  background: rgba(225, 29, 72, .06);
+}
+.gad-leyenda li strong { display: block; font-size: 13.5px; color: var(--admin-text); }
+.gad-leyenda li p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--admin-muted); }
+.gad-num {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: #e11d48;
+}
+
+.gad-ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--admin-accent);
+  cursor: pointer;
+}
+.gad-ir:hover { filter: brightness(1.08); }
+
+/* Secciones */
+.gad-secciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.gad-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--admin-line);
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.gad-seccion:hover { border-color: var(--admin-accent); transform: translateY(-2px); }
+.gad-seccion strong { font-size: 14.5px; }
+.gad-seccion span { font-size: 12.5px; line-height: 1.5; color: var(--admin-muted); }
+.gad-seccion em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--admin-accent);
+}
+
+/* Tareas */
+.gad-tareas { display: flex; flex-direction: column; gap: 10px; }
+.gad-tarea { border-radius: 14px; border: 1px solid var(--admin-line); overflow: hidden; }
+.gad-tarea.abierta { border-color: color-mix(in srgb, var(--admin-accent) 55%, var(--admin-line)); }
+.gad-tarea-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gad-tarea-cabeza .gad-num { background: var(--admin-accent); }
+.gad-tarea-cabeza strong { flex: 1; font-size: 14px; }
+.gad-flecha { transition: transform .2s ease; color: var(--admin-muted); }
+.gad-tarea.abierta .gad-flecha { transform: rotate(180deg); }
+.gad-tarea-cuerpo { padding: 0 16px 16px 50px; }
+.gad-tarea-cuerpo ol { margin: 0 0 12px; padding-left: 18px; }
+.gad-tarea-cuerpo li { margin-bottom: 6px; font-size: 13.5px; line-height: 1.55; color: var(--admin-text); }
+.gad-nota {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--admin-text);
+  background: color-mix(in srgb, var(--admin-accent) 10%, transparent);
+}
+
+@container gad (max-width: 820px) {
+  .gad-recorrido { grid-template-columns: 1fr; }
+  .gad-punto { width: 22px; height: 22px; font-size: 11px; }
+}
+@container gad (max-width: 520px) {
+  .gad-hero { flex-direction: column; padding: 18px; }
+  .gad-tarea-cuerpo { padding-left: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gad-punto, .gad-seccion, .gad-flecha { transition: none; }
+}

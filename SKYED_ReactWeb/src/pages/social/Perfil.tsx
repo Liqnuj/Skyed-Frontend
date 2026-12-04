@@ -968,6 +968,8 @@ function useTipoReserva(reserva: Reserva): string | null {
     return () => { activo = false; };
   }, [directo, idTipo]);
 
+  // Si eligió "Otro", se muestra lo que escribió.
+  if (reserva.tipo_evento_otro_rese) return reserva.tipo_evento_otro_rese;
   return directo ?? porId ?? reserva.evento?.tipoEvento?.nombre_tipo_eves ?? null;
 }
 
@@ -1049,8 +1051,9 @@ function ReservaDetalle({ reserva, onClose, onRenombrar, onCancelar }: ReservaDe
   const pasos = ['Solicitada', 'Confirmada', 'Completada'];
 
   const dias = diasPara(reserva.fecha_evento_rese);
-  // Solo se cancela una reserva activa cuyo evento aún no pasó.
-  const puedeCancelar = ['pendiente', 'confirmada'].includes(estado) && (dias === null || dias >= 0);
+  // Solo se cancela una reserva pendiente cuyo evento aún no pasó: confirmada ya no
+  // se puede cancelar ni tiene devolución (política de SKYED).
+  const puedeCancelar = estado === 'pendiente' && (dias === null || dias >= 0);
   let cuenta: string | null = null;
   if (!cancelada && estado !== 'completada' && dias !== null && dias >= 0) {
     cuenta = dias === 0 ? '¡Tu evento es hoy!' : dias === 1 ? 'Tu evento es mañana.' : `Faltan ${dias} días para tu evento.`;
@@ -1226,6 +1229,12 @@ function ReservaDetalle({ reserva, onClose, onRenombrar, onCancelar }: ReservaDe
                 ))}
               </ol>
             </div>
+          )}
+
+          {estado === 'confirmada' && (
+            <p className="pf-politica-nota">
+              <i className="ti ti-shield-lock" aria-hidden="true" /> Tu reserva está confirmada: según la política de SKYED ya no se puede cancelar ni tiene devolución.
+            </p>
           )}
 
           {puedeCancelar && (
@@ -2228,8 +2237,9 @@ function AjustesForm({
   const [apellido, setApellido] = useState(user?.name?.split(' ').slice(1).join(' ') ?? '');
   const [telefono, setTelefono] = useState(user?.telefono ?? '');
   const [ciudad, setCiudad] = useState(user?.ciudad ?? '');
-  const [tipoDocumento, setTipoDocumento] = useState(normalizarTipoDoc(user?.tipo_documento));
-  const [documento, setDocumento] = useState(user?.documento ? String(user.documento) : '');
+  // El documento se muestra pero no se edita: solo el super administrador lo corrige.
+  const tipoDocumento = normalizarTipoDoc(user?.tipo_documento);
+  const documento = user?.documento ? String(user.documento) : '';
   const [fechaNacimiento, setFechaNacimiento] = useState(soloFecha(user?.fecha_nacimiento));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<ToastMsg | null>(null);
@@ -2239,10 +2249,6 @@ function AjustesForm({
     setMsg(null);
     if (telefono && (telefono.length < 7 || telefono.length > 15)) {
       setMsg({ tipo: 'error', texto: 'El teléfono debe tener entre 7 y 15 dígitos.', id: Date.now() });
-      return;
-    }
-    if (documento && (documento.length < 5 || documento.length > 15)) {
-      setMsg({ tipo: 'error', texto: 'El número de documento debe tener entre 5 y 15 dígitos.', id: Date.now() });
       return;
     }
     if (fechaNacimiento && fechaNacimiento > new Date().toLocaleDateString('en-CA')) {
@@ -2256,8 +2262,6 @@ function AjustesForm({
         apellido_u: apellido.trim(),
         telefono_u: telefono.trim(),
         ciudad_u: ciudad.trim(),
-        tipo_documento_u: tipoDocumento || undefined,
-        documento_u: documento ? Number(documento) : undefined,
         fecha_nacimiento_u: fechaNacimiento || undefined,
       });
       setMsg({ tipo: 'ok', texto: 'Tus datos se actualizaron correctamente.', id: Date.now() });
@@ -2301,7 +2305,7 @@ function AjustesForm({
               <span>Tipo de documento</span>
               <div className="pfg-campo">
                 <i className="ti ti-id" aria-hidden="true" />
-                <select value={tipoDocumento} onChange={(e) => setTipoDocumento(e.target.value)}>
+                <select value={tipoDocumento} disabled aria-describedby="pf-doc-nota" title="El documento no se puede cambiar desde tu perfil">
                   <option value="">Seleccionar...</option>
                   <option value="CC">Cédula de ciudadanía</option>
                   <option value="TI">Tarjeta de identidad</option>
@@ -2314,10 +2318,13 @@ function AjustesForm({
               <span>Número de documento</span>
               <div className="pfg-campo">
                 <i className="ti ti-hash" aria-hidden="true" />
-                <input value={documento} onChange={(e) => setDocumento(soloNumeros(e.target.value))} inputMode="numeric" placeholder="1234567890" />
+                <input value={documento} readOnly aria-readonly="true" aria-describedby="pf-doc-nota" title="El documento no se puede cambiar desde tu perfil" />
               </div>
             </label>
           </div>
+          <p id="pf-doc-nota" className="perfil-doc-nota">
+            <i className="ti ti-lock" aria-hidden="true" /> Tu documento no se puede cambiar desde aquí. Si tiene un error, escríbenos por PQRS y el administrador lo corrige.
+          </p>
 
           <p className="pfg-grupo"><i className="ti ti-address-book" aria-hidden="true" /> Contacto</p>
           <div className="pfg-form-grid pfg-form-grid--3">

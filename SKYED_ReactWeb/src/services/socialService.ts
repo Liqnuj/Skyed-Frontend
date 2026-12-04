@@ -155,6 +155,8 @@ export interface Reserva {
   /** Tipo de evento que el cliente eligió al reservar (Boda, Cumpleaños, ...). */
   id_tipo_eves?: number | null;
   tipoEvento?: { id_tipo_eves: number; nombre_tipo_eves: string } | null;
+  /** Qué evento es cuando el cliente eligió "Otro" en la cotización. */
+  tipo_evento_otro_rese?: string | null;
   evento?: EventoSocial;
   seguimientos?: SeguimientoReserva[];
 }

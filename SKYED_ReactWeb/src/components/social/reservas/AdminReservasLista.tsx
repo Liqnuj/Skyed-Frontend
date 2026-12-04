@@ -215,7 +215,7 @@ export default function AdminReservasLista({ tipos, ambientes, onChanged, notify
                     </td>
                     <td>
                       <strong>{r.nombre_rese || r.evento?.nombre_er || '—'}</strong>
-                      <small className="resx-sub">{r.tipo_evento?.nombre_tipo_eves ?? r.evento?.nombre_er ?? ''}</small>
+                      <small className="resx-sub">{r.tipo_evento_otro_rese ? `Otro: ${r.tipo_evento_otro_rese}` : (r.tipo_evento?.nombre_tipo_eves ?? r.evento?.nombre_er ?? '')}</small>
                     </td>
                     <td>
                       {fechaCorta(fecha)}

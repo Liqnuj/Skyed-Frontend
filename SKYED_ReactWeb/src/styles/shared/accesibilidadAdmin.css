@@ -1,0 +1,68 @@
+/* =========================================================
+   Accesibilidad de los paneles de administración (Deportivo y Social).
+
+   1) Tamaño de letra: el panel entero se agranda con `zoom` (Admin.css). Con
+      zoom, las alturas en vh también se agrandan: la barra lateral (100vh) y
+      las ventanas (88vh) quedaban más altas que la pantalla y se perdía lo de
+      abajo (el usuario, "Cerrar sesión", los botones de las ventanas). Aquí se
+      dividen por la misma escala para que midan exactamente la pantalla.
+
+   2) Dislexia: el título de cada sección tenía una tipografía con más prioridad
+      que la del modo dislexia. Este archivo se carga después y gana.
+   ========================================================= */
+
+/* ---------- 1. Alturas que dependen de la pantalla ---------- */
+.deportivo-admin.deportivo-admin,
+.social-admin.social-admin {
+  min-height: calc(100vh / var(--admin-scale, 1));
+}
+
+.deportivo-admin .admin-sidebar.admin-sidebar,
+.social-admin .admin-sidebar.admin-sidebar {
+  height: calc(100vh / var(--admin-scale, 1) - 64px) !important;
+}
+
+.deportivo-admin .admin-main.admin-main,
+.social-admin .admin-main.admin-main {
+  min-height: calc(100vh / var(--admin-scale, 1)) !important;
+}
+
+.deportivo-admin .admin-modal.admin-modal,
+.social-admin .admin-modal.admin-modal {
+  max-height: calc(88vh / var(--admin-scale, 1)) !important;
+}
+
+@media (max-width: 650px) {
+  .deportivo-admin .admin-sidebar.admin-sidebar,
+  .social-admin .admin-sidebar.admin-sidebar {
+    height: calc(100vh / var(--admin-scale, 1) - 60px) !important;
+  }
+}
+
+/* ---------- 2. Modo dislexia en TODO el texto del panel ---------- */
+.deportivo-admin.dyslexia.dyslexia.dyslexia :not(i):not(.ti):not(svg):not(svg *),
+.social-admin.dyslexia.dyslexia.dyslexia :not(i):not(.ti):not(svg):not(svg *) {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* Los títulos grandes también se separan, igual que el resto del texto. */
+.deportivo-admin.dyslexia.dyslexia.dyslexia :is(h1, h2, h3, h4),
+.social-admin.dyslexia.dyslexia.dyslexia :is(h1, h2, h3, h4) {
+  letter-spacing: .05em !important;
+  word-spacing: .14em !important;
+  line-height: 1.35 !important;
+}
+
+/* ---------- 3. Panel de accesibilidad dentro del panel admin ---------- */
+/* También queda dentro del zoom: su alto máximo se divide por la escala para
+   que no se salga por arriba (ahí están el tamaño de letra y la dislexia). */
+.deportivo-admin .ax-panel.ax-panel,
+.social-admin .ax-panel.ax-panel {
+  max-height: calc(100vh / var(--admin-scale, 1) - 120px);
+}
+@media (max-width: 480px) {
+  .deportivo-admin .ax-panel.ax-panel,
+  .social-admin .ax-panel.ax-panel {
+    max-height: calc(100vh / var(--admin-scale, 1) - 100px);
+  }
+}
