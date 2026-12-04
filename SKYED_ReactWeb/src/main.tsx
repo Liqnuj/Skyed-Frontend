@@ -49,6 +49,7 @@ import AyudaArticuloPage from './pages/ayuda/AyudaArticuloPage';
 import PqrDeportivo from './pages/deportivo/Pqr';
 import { EntradaModuloProvider } from './components/principal/EntradaModulo';
 import CargaGlobal from './components/shared/CargaGlobal';
+import CargaNavegacion from './components/shared/CargaNavegacion';
 
 
 function App(){
@@ -60,6 +61,8 @@ function App(){
           <ScrollToTop/>
           {/* Animación al entrar a Social o Deportivo desde la principal */}
           <EntradaModuloProvider>
+          {/* Pantalla de carga al pasar de una página a otra (perfil, panel, módulos) */}
+          <CargaNavegacion/>
           <Routes>
             <Route path="/" element={<HomePage/>}/>
             <Route path="/login" element={<LoginPage/>}/>

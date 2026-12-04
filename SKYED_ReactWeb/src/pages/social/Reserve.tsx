@@ -5,6 +5,21 @@ import { useAuth } from '../../context/AuthContext'; // Importamos el contexto d
 import { apiFetch } from '../../services/api';
 import '../../styles/social/reservaForm.css';
 import { capitalizar } from '../../utils/texto';
+import { useConfirmacion } from '../../components/shared/ConfirmDialog';
+
+// Presupuesto mínimo que maneja SkyedSocial (el cliente puede escribir el valor exacto).
+const PRESUPUESTO_MINIMO = 5_000_000;
+const RANGOS_PRESUPUESTO = [
+  { valor: '5000000', etiqueta: '$5M – $10M COP' },
+  { valor: '15000000', etiqueta: '$10M – $20M COP' },
+  { valor: '30000000', etiqueta: '$20M – $40M COP' },
+  { valor: '50000000', etiqueta: 'Más de $40M COP' },
+];
+const OTRO_MONTO = 'otro';
+const formatoPesos = (digitos: string) => (digitos ? Number(digitos).toLocaleString('es-CO') : '');
+
+/** Lo que devuelve el backend para enviar la cotización al WhatsApp de logística. */
+interface EnvioWhatsApp { numero: string; mensaje: string; url: string }
 
 function capitalizeName(raw: string) {
   let cleaned = raw
@@ -65,6 +80,14 @@ export default function Reserve() {
   const [femail, setFemail] = useState('');
   
   const [ftype, setFtype] = useState('');
+  // Si el tipo es "Otro", el cliente escribe qué evento es.
+  const [ftypeOtro, setFtypeOtro] = useState('');
+  // Presupuesto escrito a mano (solo dígitos) cuando elige "Otro monto".
+  const [fbudgetOtro, setFbudgetOtro] = useState('');
+  // Cotización ya guardada: se ofrece enviarla al WhatsApp de logística.
+  const [envio, setEnvio] = useState<EnvioWhatsApp | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const { confirmar, dialogo } = useConfirmacion();
   const [fdate, setFdate] = useState('');
   const [fguests, setFguests] = useState('');
   const [fbudget, setFbudget] = useState('');
@@ -169,6 +192,11 @@ export default function Reserve() {
       .catch(() => setCatalogo([]));
   }, []);
 
+  // ¿El tipo elegido es "Otro"? Entonces se pide escribir qué evento es.
+  const tipoEsOtro = tiposEvento.find((t) => String(t.id_tipo_eves) === String(ftype))?.nombre_tipo_eves.trim().toLowerCase() === 'otro';
+  // Valor final del presupuesto: el rango elegido o el monto que escribió.
+  const presupuestoFinal = fbudget === OTRO_MONTO ? fbudgetOtro : fbudget;
+
   function showToast(msg: string, icon = '✓') {
     setToast({ msg, icon, show: true });
     window.setTimeout(() => setToast((prev) => ({ ...prev, show: false })), 6000);
@@ -206,6 +234,11 @@ export default function Reserve() {
 
     // Paso 2 · Tu evento
     if (!ftype) falta(1, 'ftype', 'Tipo de evento');
+    else if (tipoEsOtro) {
+      const otro = ftypeOtro.trim();
+      if (!otro) falta(1, 'ftypeOtro', '¿Qué evento quieres celebrar?');
+      else if (otro.length < 3) invalido(1, 'ftypeOtro', '¿Qué evento quieres celebrar?', 'Escribe al menos 3 letras');
+    }
 
     const etiquetaFecha = fflexible ? 'Fecha desde' : 'Fecha estimada';
     if (!fdate) falta(1, 'fdate', etiquetaFecha);
@@ -222,6 +255,12 @@ export default function Reserve() {
 
     if (!location) falta(2, 'flocation', 'Ubicación del evento');
     if (!fbudget) falta(2, 'fbudget', 'Presupuesto aprox.');
+    else if (fbudget === OTRO_MONTO) {
+      if (!fbudgetOtro) falta(2, 'fbudgetOtro', 'Tu presupuesto');
+      else if (Number(fbudgetOtro) < PRESUPUESTO_MINIMO) {
+        invalido(2, 'fbudgetOtro', 'Tu presupuesto', 'El presupuesto mínimo es de $5.000.000 COP');
+      }
+    }
 
     if (fduration && (!/^\d+$/.test(fduration) || Number(fduration) < 1 || Number(fduration) > 72)) {
       invalido(2, 'fduration', 'Duración', 'Debe estar entre 1 y 72 horas');
@@ -295,53 +334,70 @@ export default function Reserve() {
     const guests = fguests.trim();
     const location = flocation.trim();
 
-  try {
-        await apiFetch('/reservas', {
-          method: 'POST',
-          body: JSON.stringify({
-            id_u: user?.id,
-            id_tipo_eves: ftype,
-            fecha_evento_rese: fdate,
-            invitados_rese: guests,
-            presupuesto_rese: fbudget,
-            ubicacion_rese: location,
-            Observaciones_rese: fmessage,
-            // Opcionales: solo se envían si el cliente los llenó.
-            ...(fflexible ? { fecha_hasta_rese: fdateTo } : {}),
-            ...(ftime ? { hora_aprox_rese: ftime } : {}),
-            ...(fduration ? { duracion_horas_rese: Number(fduration) } : {}),
-            ...(fservicios.length ? { servicios_solicitados: fservicios.map((id) => ({ id_s: id })) } : {}),
-          })
-        });
+    // Política de SKYED: se avisa antes de enviar que, ya confirmada, no hay cancelación ni devolución.
+    const acepta = await confirmar({
+      titulo: 'Antes de enviar tu cotización',
+      mensaje: 'Nuestro equipo revisará tu solicitud y te contactará. Ten en cuenta que, una vez tu reserva sea confirmada, no se podrá cancelar ni se harán devoluciones del dinero. ¿Deseas enviarla?',
+      confirmar: 'Sí, enviar cotización',
+    });
+    if (!acepta) return;
 
-        showToast('¡Solicitud enviada! Te contactamos en 24h 🎉', '✦');
-        
-        // Limpiamos los campos
-        setFtype('');
-        setFdate('');
-        setFguests('');
-        setFbudget('');
-        setFlocation('');
-        setFmessage('');
-        setFflexible(false);
-        setFdateTo('');
-        setFtime('');
-        setFduration('');
-        setFservicios([]);
-        setPaso(0);
+    setEnviando(true);
+    try {
+      const respuesta = await apiFetch('/reservas', {
+        method: 'POST',
+        body: JSON.stringify({
+          id_tipo_eves: ftype,
+          ...(tipoEsOtro ? { tipo_evento_otro_rese: ftypeOtro.trim() } : {}),
+          fecha_evento_rese: fdate,
+          invitados_rese: guests,
+          presupuesto_rese: presupuestoFinal,
+          ubicacion_rese: location,
+          Observaciones_rese: fmessage.trim(),
+          // Datos de contacto que escribió: van en el mensaje para logística.
+          contacto: { nombre: fname.trim(), apellido: lname.trim(), telefono: fphone.trim(), correo: femail.trim() },
+          // Opcionales: solo se envían si el cliente los llenó.
+          ...(fflexible ? { fecha_hasta_rese: fdateTo } : {}),
+          ...(ftime ? { hora_aprox_rese: ftime } : {}),
+          ...(fduration ? { duracion_horas_rese: Number(fduration) } : {}),
+          ...(fservicios.length ? { servicios_solicitados: fservicios.map((id) => ({ id_s: id })) } : {}),
+        }),
+      });
 
-        // Si no hay sesión, también se limpian los datos de contacto.
-        if (!user) {
-          setFname('');
-          setLname('');
-          setFphone('');
-          setFemail('');
-        }
-      } catch (error) {
-        // Se conserva lo escrito para que el cliente corrija sin volver a empezar.
-        showToast(error instanceof Error && error.message ? error.message : 'Error al enviar la solicitud. Intenta de nuevo.', '⚠️');
-        console.error(error);
+      // Quedó guardada para el administrador; ahora se ofrece enviarla al WhatsApp de logística.
+      if (respuesta?.whatsapp?.url) setEnvio(respuesta.whatsapp as EnvioWhatsApp);
+      else showToast('¡Solicitud enviada! Te contactamos en 24h 🎉', '✦');
+
+      // Limpiamos los campos
+      setFtype('');
+      setFtypeOtro('');
+      setFdate('');
+      setFguests('');
+      setFbudget('');
+      setFbudgetOtro('');
+      setFlocation('');
+      setFmessage('');
+      setFflexible(false);
+      setFdateTo('');
+      setFtime('');
+      setFduration('');
+      setFservicios([]);
+      setPaso(0);
+
+      // Si no hay sesión, también se limpian los datos de contacto.
+      if (!user) {
+        setFname('');
+        setLname('');
+        setFphone('');
+        setFemail('');
       }
+    } catch (error) {
+      // Se conserva lo escrito para que el cliente corrija sin volver a empezar.
+      showToast(error instanceof Error && error.message ? error.message : 'Error al enviar la solicitud. Intenta de nuevo.', '⚠️');
+      console.error(error);
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -508,7 +564,7 @@ export default function Reserve() {
                   <div className="form-row">
                     <div className={grupo('ftype', fflexible ? 'span-two' : '')}>
                       <label htmlFor="ftype">Tipo de evento{req}</label>
-                      <select id="ftype" value={ftype} onChange={(e) => { setFtype(e.target.value); limpiar('ftype'); }}>
+                      <select id="ftype" value={ftype} onChange={(e) => { setFtype(e.target.value); limpiar('ftype'); limpiar('ftypeOtro'); }}>
                         <option value="">Seleccionar...</option>
                         {Array.isArray(tiposEvento) && tiposEvento.map((tipo) => (
                           <option key={tipo.id_tipo_eves} value={tipo.id_tipo_eves}>
@@ -534,6 +590,24 @@ export default function Reserve() {
                       </div>
                     )}
                   </div>
+
+                  {/* "Otro": a todo el ancho, para que se lea completo lo que escribe. */}
+                  {tipoEsOtro && (
+                    <div className={`form-group rsv-otro rsv-otro-ancho${errores.ftypeOtro ? ' rsv-invalid' : ''}`}>
+                      <label htmlFor="ftypeOtro">¿Qué evento quieres celebrar?{req}</label>
+                      <input
+                        type="text"
+                        id="ftypeOtro"
+                        placeholder="Ej: Fiesta de jubilación, aniversario, despedida de soltera…"
+                        maxLength={60}
+                        autoComplete="off"
+                        value={ftypeOtro}
+                        onChange={(e) => { setFtypeOtro(capitalizar(e.target.value.replace(/\s{2,}/g, ' '))); limpiar('ftypeOtro'); }}
+                      />
+                      <span className="rsv-ayuda">{ftypeOtro.length}/60 caracteres</span>
+                      {mensaje('ftypeOtro')}
+                    </div>
+                  )}
 
                   <label className="rsv-switch">
                     <input
@@ -621,14 +695,31 @@ export default function Reserve() {
                   <div className={grupo('fbudget')}>
                     <label htmlFor="fbudget">Presupuesto aprox.{req}</label>
                     {/* Se ajustan los values a formato numérico para que cuadre con DECIMAL en BD */}
-                    <select id="fbudget" value={fbudget} onChange={(e) => { setFbudget(e.target.value); limpiar('fbudget'); }}>
+                    <select id="fbudget" value={fbudget} onChange={(e) => { setFbudget(e.target.value); limpiar('fbudget'); limpiar('fbudgetOtro'); }}>
                       <option value="">Seleccionar...</option>
-                      <option value="5000000">Menos de $10M COP</option>
-                      <option value="15000000">$10M – $20M COP</option>
-                      <option value="30000000">$20M – $40M COP</option>
-                      <option value="50000000">Más de $40M COP</option>
+                      {RANGOS_PRESUPUESTO.map((r) => <option key={r.valor} value={r.valor}>{r.etiqueta}</option>)}
+                      <option value={OTRO_MONTO}>Otro monto (lo escribo yo)</option>
                     </select>
                     {mensaje('fbudget')}
+                    {fbudget === OTRO_MONTO && (
+                      <div className={`rsv-otro${errores.fbudgetOtro ? ' rsv-invalid' : ''}`}>
+                        <label htmlFor="fbudgetOtro">Tu presupuesto en pesos{req}</label>
+                        <div className="rsv-moneda">
+                          <span aria-hidden="true">$</span>
+                          <input
+                            type="text"
+                            id="fbudgetOtro"
+                            inputMode="numeric"
+                            placeholder="5.000.000"
+                            value={formatoPesos(fbudgetOtro)}
+                            onChange={(e) => { setFbudgetOtro(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 10)); limpiar('fbudgetOtro'); }}
+                          />
+                          <span aria-hidden="true">COP</span>
+                        </div>
+                        <span className="rsv-ayuda">Mínimo $5.000.000 COP.</span>
+                        {mensaje('fbudgetOtro')}
+                      </div>
+                    )}
                   </div>
 
                   {/* OPCIONAL: ayuda a planificar, se puede dejar cerrado */}
@@ -704,8 +795,8 @@ export default function Reserve() {
                       ← Atrás
                     </button>
                   )}
-                  <button className="form-submit" type="submit">
-                    {paso < ULTIMO_PASO ? 'Siguiente →' : '✦ Enviar solicitud'}
+                  <button className="form-submit" type="submit" disabled={enviando}>
+                    {paso < ULTIMO_PASO ? 'Siguiente →' : enviando ? 'Enviando…' : '✦ Enviar solicitud'}
                   </button>
                 </div>
                 <p className="rsv-nota">Tus datos solo se usan para contactarte sobre tu evento.</p>
@@ -714,6 +805,29 @@ export default function Reserve() {
           </div>
         </div>
       </section>
+
+      {/* Cotización guardada: se envía al WhatsApp de logística (SKYED no maneja pagos). */}
+      {envio && (
+        <div className="rsv-wa-fondo" role="dialog" aria-modal="true" aria-labelledby="rsv-wa-titulo" onMouseDown={(e) => { if (e.target === e.currentTarget) setEnvio(null); }}>
+          <div className="rsv-wa-card">
+            <div className="rsv-wa-icono" aria-hidden="true"><i className="ti ti-brand-whatsapp" /></div>
+            <h2 id="rsv-wa-titulo">¡Tu cotización quedó registrada!</h2>
+            <p>
+              Ya la puede ver nuestro equipo en el panel. Para agilizarla, envíala ahora al WhatsApp de logística:
+              el mensaje ya va escrito con todos los datos de tu evento.
+            </p>
+            <pre className="rsv-wa-mensaje" tabIndex={0} aria-label="Mensaje que se enviará">{envio.mensaje}</pre>
+            <div className="rsv-wa-acciones">
+              <button type="button" className="rsv-btn-atras" onClick={() => setEnvio(null)}>Más tarde</button>
+              <a className="form-submit rsv-wa-enviar" href={envio.url} target="_blank" rel="noopener noreferrer" onClick={() => window.setTimeout(() => setEnvio(null), 300)}>
+                <i className="ti ti-brand-whatsapp" aria-hidden="true" /> Enviar por WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{ ['--admin-accent' as string]: '#9c02ae' }}>{dialogo}</div>
 
       {/* Toast */}
       <div className={`toast${toast.show ? ' show' : ''}`} id="toast">

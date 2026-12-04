@@ -378,7 +378,7 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
   const g = reserva.gestion;
   const u = reserva.usuario;
   const nombreCliente = `${u?.nombre_u ?? ''} ${u?.apellido_u ?? ''}`.trim();
-  const titulo = reserva.nombre_rese || `${reserva.tipo_evento?.nombre_tipo_eves ?? 'Evento'} de ${nombreCliente || 'cliente'}`;
+  const titulo = reserva.nombre_rese || `${reserva.tipo_evento_otro_rese || reserva.tipo_evento?.nombre_tipo_eves || 'Evento'} de ${nombreCliente || 'cliente'}`;
   const fe = meta.fecha_efectiva;
   const serviciosCliente = reserva.servicios.filter((s) => s.origen === 'cliente');
   const dec = form.decoracion;
@@ -477,7 +477,7 @@ export default function AdminReservaDetalle({ id, onBack, onChanged, notify, con
 
           <Tarjeta titulo="Lo que pidió el cliente" etiqueta="Solo lectura" tono="cliente">
             <div className="det-datos">
-              <Dato etiqueta="Tipo de evento" valor={reserva.tipo_evento?.nombre_tipo_eves ?? reserva.evento?.nombre_er} />
+              <Dato etiqueta="Tipo de evento" valor={reserva.tipo_evento_otro_rese ? `Otro: ${reserva.tipo_evento_otro_rese}` : (reserva.tipo_evento?.nombre_tipo_eves ?? reserva.evento?.nombre_er)} />
               <Dato etiqueta="Fecha solicitada" valor={`${fechaCorta(reserva.fecha_evento_rese)}${reserva.fecha_hasta_rese ? ` – ${fechaCorta(reserva.fecha_hasta_rese)} (fecha aproximada)` : ''}`} />
               <Dato etiqueta="Hora aproximada" valor={h5(reserva.hora_aprox_rese)} />
               <Dato etiqueta="Duración" valor={reserva.duracion_horas_rese ? `${reserva.duracion_horas_rese} h` : null} />

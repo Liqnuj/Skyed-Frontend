@@ -472,8 +472,10 @@
   cursor: pointer;
   transition: background 0.2s;
 }
-.mod-social .booking-form .rsv-btn-atras:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.mod-social .booking-form .rsv-btn-atras:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mod-social .booking-form .rsv-btn-atras:hover,
+.mod-social .rsv-wa-acciones .rsv-btn-atras:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.mod-social .booking-form .rsv-btn-atras:focus-visible,
+.mod-social .rsv-wa-acciones .rsv-btn-atras:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .mod-social.dark-mode .booking-form .rsv-btn-atras { color: rgba(255, 255, 255, 0.9); }
 
 @media (max-width: 560px) {
@@ -487,3 +489,118 @@
 @media (prefers-reduced-motion: reduce) {
   .mod-social .booking-form .rsv-paso:not([hidden]) { animation: none; }
 }
+/* ---------- "Otro" tipo de evento y presupuesto escrito a mano ---------- */
+.mod-social .booking-form .rsv-otro {
+  margin-top: 0.75rem;
+  padding: 0.85rem 0.9rem 0.6rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  animation: rsvAparece 0.2s ease;
+}
+.mod-social .booking-form .rsv-otro label { margin-bottom: 0.4rem; }
+.mod-social .booking-form .rsv-moneda {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mod-social .booking-form .rsv-moneda > span {
+  font-weight: 700;
+  font-size: calc(0.85rem * var(--fs-scale, 1));
+  color: var(--accent);
+}
+.mod-social .booking-form .rsv-moneda input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.mod-social .booking-form .rsv-otro.rsv-invalid input { border-color: #e5484d; }
+
+@keyframes rsvAparece { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Ventana: enviar la cotización al WhatsApp de logística ---------- */
+.mod-social .rsv-wa-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(20, 8, 32, 0.55);
+  backdrop-filter: blur(4px);
+}
+.mod-social .rsv-wa-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.75rem 1.6rem 1.4rem;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--plum);
+  box-shadow: 0 30px 80px rgba(20, 8, 32, 0.35);
+  text-align: center;
+  animation: rsvAparece 0.22s ease;
+}
+.mod-social.dark-mode .rsv-wa-card { background: #2b2534; color: rgba(255, 255, 255, 0.92); }
+.mod-social .rsv-wa-icono {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 0.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: calc(1.8rem * var(--fs-scale, 1));
+  color: #fff;
+  background: #25d366;
+}
+.mod-social .rsv-wa-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: calc(1.3rem * var(--fs-scale, 1));
+}
+.mod-social .rsv-wa-card p {
+  margin: 0 0 1rem;
+  font-size: calc(0.9rem * var(--fs-scale, 1));
+  line-height: 1.55;
+  opacity: 0.85;
+}
+.mod-social .rsv-wa-mensaje {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0 0 1.1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: #e7f8ee;
+  color: #12352a;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: calc(0.8rem * var(--fs-scale, 1));
+  line-height: 1.5;
+}
+.mod-social.dark-mode .rsv-wa-mensaje { background: #1d3a2e; color: #d8f5e5; }
+.mod-social .rsv-wa-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.mod-social .rsv-wa-acciones .rsv-btn-atras { min-width: 130px; }
+.mod-social.dark-mode .rsv-wa-acciones .rsv-btn-atras { color: rgba(255, 255, 255, 0.9); }
+.mod-social .rsv-wa-enviar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: auto;
+  min-width: 200px;
+  margin: 0;
+  text-decoration: none;
+  background: #25d366 !important;
+  border-color: #25d366 !important;
+  color: #fff !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mod-social .booking-form .rsv-otro,
+  .mod-social .rsv-wa-card { animation: none; }
+}
+
+/* "Otro" a todo el ancho: se lee completo lo que escribe el cliente. */
+.mod-social .booking-form .rsv-otro.rsv-otro-ancho { margin: 0 0 1rem; }
+.mod-social .booking-form .rsv-otro.rsv-otro-ancho input { width: 100%; font-size: calc(0.95rem * var(--fs-scale, 1)); }

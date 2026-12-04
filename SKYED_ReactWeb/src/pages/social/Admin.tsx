@@ -33,6 +33,7 @@ import {
   Wrench,
   X,
   BarChart3,
+  BookOpen,
 } from "lucide-react";
 import { ResumenEventoModal, Indicador, ListaValores } from "../../components/shared/ResumenEvento";
 
@@ -50,6 +51,7 @@ import type { ExportFiltro } from "../../components/shared/ExportMenu";
 import AdminAjustes from "../../components/shared/AdminAjustes";
 import CopiasSeguridad from "../../components/shared/CopiasSeguridad";
 import AyudaAdmin from "../admin/AyudaAdmin";
+import GuiaAdmin from "../../components/shared/GuiaAdmin";
 import { apiFetch } from "../../services/api";
 import { useConfirmacion } from "../../components/shared/ConfirmDialog";
 import { useAvisos, type Avisar } from "../../components/shared/Avisos";
@@ -67,6 +69,7 @@ import { UsuarioModal, EditarUsuarioModal, RolesModal, puedeEditarUsuario, Roles
 import { usePermisos } from "../../context/PermisosContext";
 import { primeraSeccionPermitida } from "../../types/permisos";
 import "../../styles/social/Admin.css";
+import "../../styles/shared/accesibilidadAdmin.css";
 
 type Section =
   | "inicio"
@@ -80,9 +83,10 @@ type Section =
   | "reportes"
   | "asistentes"
   | "ajustes"
-  | "ayuda";
+  | "ayuda"
+  | "guia";
 
-const SECCIONES: Section[] = ["inicio", "eventos", "reservas", "usuarios", "pqr", "lugares", "servicios", "reportes", "copias", "asistentes", "ajustes", "ayuda"];
+const SECCIONES: Section[] = ["inicio", "eventos", "reservas", "usuarios", "pqr", "lugares", "servicios", "reportes", "copias", "asistentes", "ajustes", "ayuda", "guia"];
 
 /* ---------- Persistencia de la vista (sección + formulario abierto) ----------
    Al recargar la página se vuelve a la misma sección y al mismo formulario.
@@ -906,7 +910,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   useEffect(() => {
-    if (!controlPermisos.cargando && controlPermisos.esAsistente &&
+    if (!controlPermisos.cargando && controlPermisos.esAsistente && section !== "guia" &&
       !controlPermisos.puedeVerSeccion(section)) {
       const primera = controlPermisos.primeraSeccion ?? primeraSeccionPermitida("social", controlPermisos.permisos);
       const primeraDelPanel = SECCIONES.find((key) => key === primera);
@@ -973,12 +977,12 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
   if (controlPermisos.esAsistente && !controlPermisos.primeraSeccion) {
     return <main className="social-admin"><section className="admin-card"><h1>Sin secciones habilitadas</h1><p>Solicita al administrador que te asigne al menos una sección.</p><button className="primary-btn" onClick={logout}>Cerrar sesión</button></section></main>;
   }
-  if (controlPermisos.esAsistente &&
+  if (controlPermisos.esAsistente && section !== "guia" &&
     (section === "asistentes" || section === "copias" || section === "ajustes" || section === "reportes" || !controlPermisos.puedeVerSeccion(section))) {
     return <CargandoPanel modulo="social" />;
   }
   const seccionesPanel = controlPermisos.esAsistente
-    ? SECCIONES.filter((key) => key !== "asistentes" && key !== "copias" && key !== "ajustes" && key !== "reportes" && controlPermisos.puedeVerSeccion(key))
+    ? SECCIONES.filter((key) => key === "guia" || key !== "asistentes" && key !== "copias" && key !== "ajustes" && key !== "reportes" && controlPermisos.puedeVerSeccion(key))
     : SECCIONES;
 
   const sectionMeta: Record<Section, { label: string; icon: any }> = {
@@ -994,12 +998,14 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     copias: { label: "Copias de seguridad", icon: DatabaseBackup },
     ajustes: { label: "Ajustes", icon: Settings },
     ayuda: { label: "Administrar ayuda", icon: LifeBuoy },
+    guia: { label: "Guía del panel", icon: BookOpen },
   };
 
   // Menú lateral dividido en secciones, igual que el panel deportivo.
   const gruposNavegacion: Array<{ titulo: string; secciones: Section[] }> = [
     { titulo: "PRINCIPAL", secciones: ["inicio", "eventos", "reservas", "usuarios"] },
-    { titulo: "GESTIÓN", secciones: ["pqr", "lugares", "servicios"] },{ titulo: "GESTIÓN", secciones: ["pqr", "lugares", "servicios", "reportes"] },    { titulo: "CUENTA", secciones: ["asistentes", "copias", "ajustes", "ayuda"] },
+    { titulo: "GESTIÓN", secciones: ["pqr", "lugares", "servicios", "reportes"] },
+    { titulo: "CUENTA", secciones: ["guia", "asistentes", "copias", "ajustes", "ayuda"] },
   ];
   const conteosNavegacion: Partial<Record<Section, number>> = {
     eventos: eventos.length,
@@ -1223,7 +1229,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
             <span className="admin-eyebrow">ADMINISTRACIÓN</span>
             <h1 key={section}>{sectionMeta[section].label}</h1>
           </div>
-          {section !== "ajustes" && section !== "copias" && section !== "ayuda" && <label className="admin-search">
+          {section !== "ajustes" && section !== "copias" && section !== "ayuda" && section !== "guia" && <label className="admin-search">
             <Search size={17} />
             <input
               value={search}
@@ -1520,6 +1526,10 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
           <AyudaAdmin modulo="social" />
         )}
 
+        {section === "guia" && (
+          <GuiaAdmin modulo="social" onIr={(s) => { if (SECCIONES.includes(s as Section)) selectSection(s as Section); }} />
+        )}
+
         {section === "ajustes" && (
           <AdminAjustes
             notify={notify}
@@ -1638,6 +1648,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
           usuarioId={editing.id_u}
           yoId={user.id}
           existentes={users}
+          puedeCambiarDocumento={esSuperAdmin}
           onClose={() => setModal(null)}
           notify={notify}
           onGuardado={async () => { setModal(null); await loadAll(); }}

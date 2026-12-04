@@ -1,0 +1,15 @@
+/* Modo dislexia en TODA la página (AccessibilityContext pone .ax-dislexia en
+   <html>): así también cambian las ventanas, avisos, el asistente SKAI y lo que
+   se abre fuera del módulo o del panel. Los íconos (tabler y svg) no se tocan. */
+html.ax-dislexia body :not(i):not(.ti):not(svg):not(svg *):not(code):not(pre) {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* Las reglas de dislexia de cada módulo y panel ("* { font-family: Arial }")
+   también cambiaban la fuente de los íconos y se veían cuadritos: los íconos
+   conservan su propia fuente. */
+html.ax-dislexia .ti,
+html.ax-dislexia [class^="ti-"],
+html.ax-dislexia [class*=" ti-"] {
+  font-family: "tabler-icons" !important;
+}

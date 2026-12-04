@@ -152,42 +152,50 @@
   outline-offset: 1px;
 }
 
-/* Modo oscuro de los paneles */
-.dark .cd-backdrop {
+/* Modo oscuro de los paneles (.dark) y de los módulos Social/Deportivo (.dark-mode) */
+.dark .cd-backdrop,
+.dark-mode .cd-backdrop {
   background: rgba(0, 0, 0, .6);
 }
 
-.dark .cd-backdrop .cd-card {
+.dark .cd-backdrop .cd-card,
+.dark-mode .cd-backdrop .cd-card {
   background: #141d2b;
   color: #f2f5f8;
   box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
 }
 
-.dark .cd-backdrop .cd-card p {
+.dark .cd-backdrop .cd-card p,
+.dark-mode .cd-backdrop .cd-card p {
   color: #a3b0c2;
 }
 
-.dark .cd-backdrop .cd-palabra {
+.dark .cd-backdrop .cd-palabra,
+.dark-mode .cd-backdrop .cd-palabra {
   color: #a3b0c2;
 }
 
-.dark .cd-backdrop .cd-palabra strong {
+.dark .cd-backdrop .cd-palabra strong,
+.dark-mode .cd-backdrop .cd-palabra strong {
   color: #f2f5f8;
 }
 
-.dark .cd-backdrop .cd-palabra input {
+.dark .cd-backdrop .cd-palabra input,
+.dark-mode .cd-backdrop .cd-palabra input {
   border-color: rgba(255, 255, 255, .16);
   background: rgba(255, 255, 255, .06);
   color: #f2f5f8;
 }
 
-.dark .cd-backdrop .cd-btn-cancel {
+.dark .cd-backdrop .cd-btn-cancel,
+.dark-mode .cd-backdrop .cd-btn-cancel {
   background: rgba(255, 255, 255, .06);
   border-color: rgba(255, 255, 255, .1);
   color: #e2e8f0;
 }
 
-.dark .cd-backdrop .cd-btn-cancel:hover {
+.dark .cd-backdrop .cd-btn-cancel:hover,
+.dark-mode .cd-backdrop .cd-btn-cancel:hover {
   background: rgba(255, 255, 255, .1);
 }
 

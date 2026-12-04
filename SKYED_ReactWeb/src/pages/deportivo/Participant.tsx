@@ -2265,8 +2265,9 @@ function AjustesTab() {
   const [correo, setCorreo] = useState(user?.email || '');
   const [telefono, setTelefono] = useState(user?.telefono || '');
   const [ciudad, setCiudad] = useState(user?.ciudad || '');
-  const [tipoDocumento, setTipoDocumento] = useState(tipoDocumentoCodigo(user?.tipo_documento));
-  const [documento, setDocumento] = useState(user?.documento || '');
+  // El documento se muestra pero no se edita: solo el super administrador lo corrige.
+  const tipoDocumento = tipoDocumentoCodigo(user?.tipo_documento);
+  const documento = String(user?.documento || '');
   const [fechaNacimiento, setFechaNacimiento] = useState(user?.fecha_nacimiento || '');
   const [rh, setRh] = useState(user?.rh && user.rh !== 'N/A' ? user.rh : '');
 
@@ -2365,8 +2366,6 @@ function AjustesTab() {
         correo_u: correo || undefined,
         telefono_u: telefono || undefined,
         ciudad_u: ciudad || undefined,
-        tipo_documento_u: tipoDocumento || undefined,
-        documento_u: documento ? Number(documento) : undefined,
         rh_u: rh || undefined,
         fecha_nacimiento_u: fechaNacimiento || undefined,
       });
@@ -2547,7 +2546,7 @@ function AjustesTab() {
                     <label htmlFor="d-tipo-doc">Tipo de documento</label>
                     <div className="perfil-campo">
                       <i className="ti ti-id" aria-hidden="true" />
-                      <select id="d-tipo-doc" value={tipoDocumento} onChange={(e) => setTipoDocumento(e.target.value)}>
+                      <select id="d-tipo-doc" value={tipoDocumento} disabled aria-describedby="d-doc-nota" title="El documento no se puede cambiar desde tu perfil">
                         <option value="">Seleccionar...</option>
                         <option value="CC">Cédula de ciudadanía</option>
                         <option value="TI">Tarjeta de identidad</option>
@@ -2560,9 +2559,12 @@ function AjustesTab() {
                     <label htmlFor="d-documento">Número de documento</label>
                     <div className="perfil-campo">
                       <i className="ti ti-hash" aria-hidden="true" />
-                      <input id="d-documento" type="text" inputMode="numeric" value={documento} onChange={(e) => setDocumento(e.target.value.replace(/\D/g, ''))} />
+                      <input id="d-documento" type="text" value={documento} readOnly aria-readonly="true" aria-describedby="d-doc-nota" title="El documento no se puede cambiar desde tu perfil" />
                     </div>
                   </div>
+                  <p id="d-doc-nota" className="perfil-doc-nota">
+                    <i className="ti ti-lock" aria-hidden="true" /> Tu documento no se puede cambiar desde aquí. Si tiene un error, escríbenos por PQRS y el administrador lo corrige.
+                  </p>
                 </div>
 
                 <p className="perfil-grupo"><i className="ti ti-heartbeat" aria-hidden="true" /> Contacto y salud</p>

@@ -152,8 +152,9 @@ export default function AdminAjustes({ avisos, notify }: Props) {
   const [apellido, setApellido] = useState(partes.slice(1).join(' ') || '');
   const [telefono, setTelefono] = useState(user?.telefono || '');
   const [ciudad, setCiudad] = useState(user?.ciudad || '');
-  const [tipoDoc, setTipoDoc] = useState(normalizarTipoDoc(user?.tipo_documento));
-  const [documento, setDocumento] = useState(user?.documento || '');
+  // El documento se ve pero no se edita aquí: lo corrige el super administrador desde Usuarios.
+  const tipoDoc = normalizarTipoDoc(user?.tipo_documento);
+  const documento = String(user?.documento || '');
   const [rh, setRh] = useState(user?.rh || '');
   const [fechaNac, setFechaNac] = useState(soloFecha(user?.fecha_nacimiento));
   const [guardando, setGuardando] = useState(false);
@@ -165,7 +166,6 @@ export default function AdminAjustes({ avisos, notify }: Props) {
     const hoy = new Date().toLocaleDateString('en-CA');
     const motivo =
       (!nombre.trim() || !apellido.trim() ? 'El nombre y el apellido son obligatorios.' : null) ??
-      errorDocumento(tipoDoc, documento) ??
       errorTelefono(telefono) ??
       (fechaNac && fechaNac > hoy ? 'La fecha de nacimiento no puede ser futura.' : null);
     if (motivo) return setErrDatos(motivo);
@@ -176,8 +176,6 @@ export default function AdminAjustes({ avisos, notify }: Props) {
         apellido_u: apellido.trim() || undefined,
         telefono_u: telefono || undefined,
         ciudad_u: ciudad.trim() || undefined,
-        tipo_documento_u: tipoDoc || undefined,
-        documento_u: documento ? Number(documento) : undefined,
         rh_u: rh || undefined,
         fecha_nacimiento_u: fechaNac || undefined,
       });
@@ -388,30 +386,15 @@ export default function AdminAjustes({ avisos, notify }: Props) {
               </label>
               <label className="admin-field">
                 <span>Tipo de documento</span>
-                <select
-                  value={tipoDoc}
-                  onChange={(e) => {
-                    const t = e.target.value;
-                    setTipoDoc(t);
-                    // Al cambiar de tipo se recorta lo escrito al máximo del nuevo tipo
-                    setDocumento((d) => soloDigitos(d, maxDocumento(t)));
-                  }}
-                >
+                <select value={tipoDoc} disabled title="El documento solo lo cambia el super administrador">
                   <option value="">Seleccionar...</option>
                   {TIPOS_DOC.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
                 </select>
               </label>
               <label className="admin-field">
                 <span>Número de documento</span>
-                <input
-                  inputMode="numeric"
-                  value={documento}
-                  maxLength={maxDocumento(tipoDoc)}
-                  disabled={!tipoDoc}
-                  placeholder={tipoDoc ? 'Escribe el número' : 'Selecciona primero el tipo'}
-                  onChange={(e) => setDocumento(soloDigitos(e.target.value, maxDocumento(tipoDoc)))}
-                />
-                <small className="aj-hint">{ayudaDocumento(tipoDoc)}</small>
+                <input value={documento} readOnly aria-readonly="true" title="El documento solo lo cambia el super administrador" />
+                <small className="aj-hint">El documento solo lo puede cambiar el super administrador desde la sección Usuarios.</small>
               </label>
               <label className="admin-field">
                 <span>Correo</span>

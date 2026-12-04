@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import '../styles/shared/accesibilidadGlobal.css';
 
 export const FONT_SIZES = ['14px', '16px', '19px', '22px'];
 const DEFAULT_SIZE = FONT_SIZES[1];
@@ -179,8 +180,10 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     if (state.contraste) filtros.push('contrast(1.35) saturate(1.1)');
     raiz.style.filter = filtros.join(' ');
     raiz.classList.toggle('ax-contraste', state.contraste);
+    // Dislexia en toda la página: también en ventanas y avisos que se abren fuera del módulo o del panel.
+    raiz.classList.toggle('ax-dislexia', state.dyslexia);
     raiz.classList.toggle('ax-lector', state.lector);
-  }, [state.daltonismo, state.contraste, state.lector]);
+  }, [state.daltonismo, state.contraste, state.lector, state.dyslexia]);
 
   // En refs para que cambiar la velocidad no reinicie la lectura en curso.
   const velocidad = useRef(state.velocidadLector);

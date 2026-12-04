@@ -1,0 +1,528 @@
+/* =========================================================
+   Registro (pages/principal/RegisterPage.tsx)
+   También lo usa el inicio de sesión (LoginPage). Tarjeta centrada sobre un
+   fondo animado de partículas (components/principal/FondoParticulas.tsx).
+   ========================================================= */
+.mod-principal .reg {
+  --reg-a: #2c9caf;          /* deportivo */
+  --reg-b: #9c02ae;          /* social */
+  --reg-card: #ffffff;
+  --reg-texto: #0f172a;
+  --reg-suave: #64748b;
+  --reg-linea: rgba(15, 23, 42, 0.1);
+  --reg-campo: #f8fafc;
+  --reg-borde-campo: rgba(15, 23, 42, 0.14);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: calc(100vh - 73px);
+  padding: clamp(1.5rem, 4vw, 3rem) 1rem clamp(2rem, 5vw, 3.5rem);
+  overflow: hidden;
+  background: #0b1020;
+}
+.mod-principal.dark-mode .reg {
+  --reg-card: rgba(15, 17, 26, 0.94);
+  --reg-texto: #f1f5f9;
+  --reg-suave: #94a3b8;
+  --reg-linea: rgba(255, 255, 255, 0.1);
+  --reg-campo: rgba(255, 255, 255, 0.04);
+  --reg-borde-campo: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Tarjeta ---------- */
+.mod-principal .reg-card {
+  position: relative;
+  width: min(700px, 100%);
+  padding: 2rem clamp(1.1rem, 4vw, 2.4rem) 1.4rem;
+  border-radius: 26px;
+  color: var(--reg-texto);
+  background: var(--reg-card);
+  border: 1px solid var(--reg-linea);
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+  animation: regEntra .45s ease both;
+}
+.mod-principal .reg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(90deg, var(--reg-a), #4f46e5 50%, var(--reg-b));
+}
+
+/* Cabecera */
+.mod-principal .reg-cabecera { text-align: center; margin-bottom: 1.5rem; }
+.mod-principal .reg-logo {
+  display: block;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto .75rem;
+  padding: 9px;
+  border-radius: 16px;
+  object-fit: contain;
+  background: linear-gradient(135deg, rgba(44, 156, 175, .14), rgba(156, 2, 174, .14));
+  border: 1px solid var(--reg-linea);
+}
+.mod-principal .reg-cabecera h1 {
+  margin: 0;
+  font-size: calc(1.65rem * var(--fs-scale, 1));
+  line-height: 1.15;
+  color: var(--reg-texto);
+}
+.mod-principal .reg-cabecera p {
+  max-width: 460px;
+  margin: .4rem auto 0;
+  font-size: calc(.9rem * var(--fs-scale, 1));
+  line-height: 1.5;
+  color: var(--reg-suave);
+}
+
+/* Etiquetas Deportivo / Social (solo en el inicio de sesión) */
+.mod-principal .reg-mundos {
+  display: flex;
+  justify-content: center;
+  gap: .5rem;
+  margin: .85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-principal .reg-mundo {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .75rem;
+  border-radius: 999px;
+  font-size: calc(.76rem * var(--fs-scale, 1));
+  font-weight: 700;
+}
+.mod-principal .reg-mundo--deportivo { color: #1f7f90; background: rgba(44, 156, 175, .12); border: 1px solid rgba(44, 156, 175, .3); }
+.mod-principal .reg-mundo--social { color: #86029a; background: rgba(156, 2, 174, .1); border: 1px solid rgba(156, 2, 174, .28); }
+.mod-principal.dark-mode .reg-mundo--deportivo { color: #7fe3ee; }
+.mod-principal.dark-mode .reg-mundo--social { color: #e9a8ff; }
+
+/* Pasos */
+.mod-principal .reg-pasos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-principal .reg-paso-item {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  color: var(--reg-suave);
+  transition: color .2s ease;
+}
+.mod-principal .reg-paso-item:last-child { justify-content: flex-end; text-align: right; flex-direction: row-reverse; }
+.mod-principal .reg-paso-num {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: calc(.9rem * var(--fs-scale, 1));
+  font-weight: 800;
+  color: var(--reg-suave);
+  background: var(--reg-campo);
+  border: 1.5px solid var(--reg-borde-campo);
+  transition: all .25s ease;
+}
+.mod-principal .reg-paso-item.activo,
+.mod-principal .reg-paso-item.hecho { color: var(--reg-texto); }
+.mod-principal .reg-paso-item.activo .reg-paso-num,
+.mod-principal .reg-paso-item.hecho .reg-paso-num {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--reg-a), var(--reg-b));
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, .8);
+}
+.mod-principal .reg-paso-texto { display: flex; flex-direction: column; min-width: 0; }
+.mod-principal .reg-paso-texto strong { font-size: calc(.9rem * var(--fs-scale, 1)); }
+.mod-principal .reg-paso-texto small { font-size: calc(.74rem * var(--fs-scale, 1)); color: var(--reg-suave); }
+.mod-principal .reg-progreso {
+  height: 5px;
+  margin: .9rem 0 1.5rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--reg-linea);
+}
+.mod-principal .reg-progreso span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--reg-a), var(--reg-b));
+  transition: width .4s ease;
+}
+
+/* Grupos de campos */
+.mod-principal .reg-paso { animation: regAparece .3s ease; }
+.mod-principal .reg-grupo {
+  min-width: 0;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  border: 0;
+}
+.mod-principal .reg-grupo legend {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  margin-bottom: .8rem;
+  padding: 0;
+  font-size: calc(.74rem * var(--fs-scale, 1));
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--reg-suave);
+}
+.mod-principal .reg-grupo legend i { font-size: 1rem; color: var(--reg-a); }
+.mod-principal .reg-grupo legend::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--reg-linea);
+}
+
+.mod-principal .reg-fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+.mod-principal .reg-campo { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .85rem; min-width: 0; }
+.mod-principal .reg-campo label {
+  font-size: calc(.82rem * var(--fs-scale, 1));
+  font-weight: 600;
+  color: var(--reg-texto);
+}
+.mod-principal .reg-campo label .req { color: var(--reg-b); margin-left: 2px; }
+.mod-principal.dark-mode .reg-campo label .req { color: #e9a8ff; }
+
+/* Campo con ícono */
+.mod-principal .reg-control { position: relative; }
+.mod-principal .reg-control > i {
+  position: absolute;
+  top: 50%;
+  left: .9rem;
+  z-index: 1;
+  transform: translateY(-50%);
+  font-size: 1.1rem;
+  color: var(--reg-suave);
+  pointer-events: none;
+  transition: color .2s ease;
+}
+.mod-principal .reg-control:focus-within > i { color: var(--reg-a); }
+.mod-principal .reg .form-input,
+.mod-principal .reg .form-select {
+  width: 100%;
+  min-height: 48px;
+  padding: .7rem .9rem .7rem 2.6rem;
+  border-radius: 13px;
+  border: 1px solid var(--reg-borde-campo);
+  background-color: var(--reg-campo);
+  color: var(--reg-texto);
+  box-shadow: none;
+}
+.mod-principal .reg .form-select { padding-right: 2.2rem; cursor: pointer; }
+.mod-principal .reg .form-input:hover:not(:disabled),
+.mod-principal .reg .form-select:hover { border-color: color-mix(in srgb, var(--reg-a) 45%, var(--reg-borde-campo)); }
+.mod-principal .reg .form-input:focus,
+.mod-principal .reg .form-select:focus {
+  border-color: var(--reg-a);
+  box-shadow: 0 0 0 4px rgba(44, 156, 175, .16);
+}
+.mod-principal .reg .form-input[data-state="invalid"],
+.mod-principal .reg .form-select[data-state="invalid"] {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, .14);
+}
+.mod-principal .reg .form-input:disabled { opacity: .6; cursor: not-allowed; }
+.mod-principal.dark-mode .reg .form-input[type="date"] { color-scheme: dark; }
+.mod-principal.dark-mode .reg .form-select option { background: #11131b; color: #f1f5f9; }
+/* principal.css pinta todos los select del modo oscuro con !important (y les
+   quita la flecha): aquí el selector debe verse igual que los demás campos. */
+.mod-principal.dark-mode .reg .form-select.form-select {
+  background-color: var(--reg-campo) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+}
+
+.mod-principal .reg-ayuda {
+  font-size: calc(.74rem * var(--fs-scale, 1));
+  line-height: 1.45;
+  color: var(--reg-suave);
+}
+.mod-principal .reg-ayuda-error { color: #dc2626; font-weight: 600; }
+.mod-principal .reg-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  margin: .05rem 0 0;
+  padding: .7rem .85rem;
+  border-radius: 13px;
+  font-size: calc(.78rem * var(--fs-scale, 1));
+  line-height: 1.5;
+  color: var(--reg-texto);
+  background: rgba(44, 156, 175, .08);
+  border: 1px solid rgba(44, 156, 175, .22);
+}
+.mod-principal .reg-nota i { margin-top: .1rem; font-size: 1.05rem; color: var(--reg-a); }
+.mod-principal .reg-nota strong { font-weight: 700; }
+
+/* Contraseña */
+.mod-principal .reg-control--clave .form-input { padding-right: 2.9rem; }
+.mod-principal .reg-ojo {
+  position: absolute;
+  top: 50%;
+  right: .45rem;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 10px;
+  color: var(--reg-suave);
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+.mod-principal .reg-ojo:hover { color: var(--reg-texto); background: var(--reg-linea); }
+.mod-principal .reg-fuerza { margin: -.15rem 0 0; }
+.mod-principal .reg-fuerza-barra {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--reg-linea);
+}
+.mod-principal .reg-fuerza-barra span { display: block; height: 100%; border-radius: inherit; transition: width .3s ease, background .3s ease; }
+.mod-principal .reg-fuerza ul {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: .4rem 1.1rem;
+  margin: .6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-principal .reg-fuerza li {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: calc(.76rem * var(--fs-scale, 1));
+  color: var(--reg-suave);
+}
+.mod-principal .reg-fuerza li.ok { color: #16a34a; font-weight: 600; }
+.mod-principal.dark-mode .reg-fuerza li.ok { color: #4ade80; }
+
+/* Términos y captcha */
+.mod-principal .reg-terminos {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  margin: 0 0 .9rem;
+  padding: .75rem .9rem;
+  border-radius: 13px;
+  font-size: calc(.84rem * var(--fs-scale, 1));
+  color: var(--reg-texto);
+  background: var(--reg-campo);
+  border: 1px solid var(--reg-borde-campo);
+}
+.mod-principal .reg-terminos input { width: 18px; height: 18px; margin-top: .1rem; flex-shrink: 0; accent-color: var(--reg-b); }
+.mod-principal .reg-terminos input.invalid { outline: 2px solid #dc2626; outline-offset: 2px; }
+.mod-principal .reg .captcha { margin-bottom: 0; }
+
+/* Botones */
+.mod-principal .reg-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 50px;
+  margin-top: .3rem;
+  padding: .85rem 1.2rem;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: calc(.98rem * var(--fs-scale, 1));
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(110deg, var(--reg-a), #4f46e5 55%, var(--reg-b));
+  background-size: 160% 100%;
+  box-shadow: 0 16px 32px -18px rgba(79, 70, 229, .9);
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease, background-position .4s ease;
+}
+.mod-principal .reg-boton:hover:not(:disabled) { transform: translateY(-1px); background-position: 100% 0; box-shadow: 0 20px 36px -18px rgba(79, 70, 229, 1); }
+.mod-principal .reg-boton:disabled { opacity: .65; cursor: progress; }
+.mod-principal .reg-boton:focus-visible { outline: 3px solid color-mix(in srgb, var(--reg-a) 60%, transparent); outline-offset: 3px; }
+.mod-principal .reg-acciones { display: grid; grid-template-columns: auto 1fr; gap: .75rem; margin-top: .2rem; }
+.mod-principal .reg-boton-secundario {
+  width: auto;
+  padding-inline: 1.3rem;
+  color: var(--reg-texto);
+  background: transparent;
+  border: 1px solid var(--reg-borde-campo);
+  box-shadow: none;
+}
+.mod-principal .reg-boton-secundario:hover:not(:disabled) { box-shadow: none; border-color: var(--reg-a); }
+.mod-principal .reg-pie {
+  margin: 1.3rem 0 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--reg-linea);
+  text-align: center;
+  font-size: calc(.88rem * var(--fs-scale, 1));
+  color: var(--reg-suave);
+}
+.mod-principal .reg-pie a { font-weight: 700; }
+
+/* ---------- Inicio de sesión (LoginPage usa este mismo diseño) ---------- */
+.mod-principal .reg--login {
+  align-items: center;
+  min-height: calc(100vh - 73px - var(--reg-footer, 58px));
+}
+.mod-principal .reg--login { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+.mod-principal .reg-card--login { width: min(484px, 100%); padding-top: 1.9rem; padding-bottom: 1.2rem; }
+.mod-principal .reg-card--login .reg-cabecera { margin-bottom: 1.4rem; }
+.mod-principal .reg-pie--login {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  flex-wrap: wrap;
+  margin-top: 1.1rem;
+  padding-top: .95rem;
+  text-align: left;
+}
+.mod-principal .reg-pie--login .reg-inicio { margin-top: 0; }
+.mod-principal .reg-recordar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin: -.1rem 0 1.1rem;
+  font-size: calc(.84rem * var(--fs-scale, 1));
+}
+.mod-principal .reg-recordar label {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--reg-texto);
+  cursor: pointer;
+}
+.mod-principal .reg-recordar input { width: 17px; height: 17px; accent-color: var(--reg-b); }
+.mod-principal .reg-recordar a { font-weight: 700; }
+.mod-principal .reg-pie p { margin: 0; }
+.mod-principal .reg-inicio {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .7rem;
+  padding: .4rem .85rem;
+  border-radius: 999px;
+  font-size: calc(.8rem * var(--fs-scale, 1));
+  font-weight: 600;
+  color: var(--reg-suave);
+  border: 1px solid var(--reg-linea);
+  text-decoration: none;
+  transition: color .15s ease, border-color .15s ease;
+}
+.mod-principal .reg-inicio:hover { color: var(--reg-texto); border-color: var(--reg-a); }
+
+/* Fondo de partículas (registro e inicio de sesión): fondo liso con brillos
+   suaves de los dos colores y el canvas de FondoParticulas encima. */
+.mod-principal .reg--particulas {
+  background:
+    radial-gradient(55% 60% at 10% 15%, rgba(44, 156, 175, .12), transparent 70%),
+    radial-gradient(55% 60% at 90% 90%, rgba(156, 2, 174, .1), transparent 70%),
+    #f4f6fb;
+}
+.mod-principal.dark-mode .reg--particulas {
+  background:
+    radial-gradient(55% 60% at 10% 15%, rgba(44, 156, 175, .16), transparent 70%),
+    radial-gradient(55% 60% at 90% 90%, rgba(156, 2, 174, .16), transparent 70%),
+    #07080d;
+}
+.mod-principal .reg-particulas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mod-principal .reg--particulas .reg-card {
+  box-shadow: 0 30px 70px -36px rgba(15, 23, 42, .28), 0 0 0 1px rgba(15, 23, 42, .03);
+}
+.mod-principal.dark-mode .reg--particulas .reg-card {
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .8);
+}
+
+/* Avisos */
+.mod-principal .reg-avisos {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  max-width: min(420px, calc(100vw - 32px));
+}
+.mod-principal .reg-aviso {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding: .85rem 1.1rem 1rem;
+  border-radius: 12px;
+  font-size: calc(.88rem * var(--fs-scale, 1));
+  font-weight: 600;
+  color: #0f172a;
+  background: #fff;
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, .3);
+  animation: regAviso .3s ease;
+}
+.mod-principal .reg-aviso i { font-size: 1.15rem; }
+.mod-principal .reg-aviso-ok i { color: #16a34a; }
+.mod-principal .reg-aviso-error i { color: #dc2626; }
+.mod-principal .reg-aviso-barra {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  animation: regBarra linear forwards;
+}
+.mod-principal .reg-aviso-ok .reg-aviso-barra { background: #16a34a; }
+.mod-principal .reg-aviso-error .reg-aviso-barra { background: #dc2626; }
+
+@keyframes regEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes regAparece { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes regAviso { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes regBarra { from { width: 100%; } to { width: 0; } }
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+  .mod-principal .reg { padding: 1rem .75rem 2rem; }
+  .mod-principal .reg-card { padding: 1.6rem 1.1rem 1.2rem; border-radius: 20px; }
+  .mod-principal .reg-cabecera h1 { font-size: calc(1.35rem * var(--fs-scale, 1)); }
+  .mod-principal .reg-fila { grid-template-columns: 1fr; }
+  .mod-principal .reg-paso-texto small { display: none; }
+  .mod-principal .reg-fuerza ul { grid-template-columns: repeat(2, auto); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mod-principal .reg-card,
+  .mod-principal .reg-paso,
+  .mod-principal .reg-aviso { animation: none; }
+}
