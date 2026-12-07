@@ -1,0 +1,37 @@
+# docker-compose.prod.yml (Repositorio: Skyed-Frontend / carpeta SKYED_ReactWeb)
+#
+# Docker Compose para PRODUCCIÓN - AA2 (Ruta A) / AA3
+# -----------------------------------------------------------------
+# React compilado (npm run build) y servido por Nginx. No necesita Node en el
+# servidor ni la red del backend: es el NAVEGADOR quien llama a la API pública.
+#
+# Uso:
+#     cp .env.production.example .env.production   # y completar los valores
+#     docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+
+name: skyed-prod-web
+
+services:
+    frontend:
+        build:
+            context: .
+            dockerfile: .docker/node/Dockerfile.prod
+            args:
+                VITE_API_URL: ${VITE_API_URL:?Falta VITE_API_URL en .env.production}
+                VITE_WHATSAPP_PQR: ${VITE_WHATSAPP_PQR:-}
+                VITE_PAGO_NEQUI: ${VITE_PAGO_NEQUI:-}
+                VITE_PAGO_TITULAR: ${VITE_PAGO_TITULAR:-}
+                VITE_PAGO_BANCO: ${VITE_PAGO_BANCO:-}
+                VITE_PAGO_TIPO_CUENTA: ${VITE_PAGO_TIPO_CUENTA:-}
+                VITE_PAGO_CUENTA: ${VITE_PAGO_CUENTA:-}
+                VITE_PAGO_NIT: ${VITE_PAGO_NIT:-}
+        image: skyed-web:prod
+        restart: unless-stopped
+        ports:
+            # CloudPanel reenvía https://<dominio> -> http://127.0.0.1:8080
+            - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+        healthcheck:
+            test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/salud >/dev/null || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
