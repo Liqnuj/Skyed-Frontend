@@ -1,6 +1,7 @@
 import AsistentesPanel from "../../features/asistentes/AsistentesPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { coincideBusqueda } from "../../utils/busqueda";
 import {
   ArrowLeft,
   Building2,
@@ -929,8 +930,8 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     }
   }, [params]);
 
-  const filtered = (text: string) =>
-    text.toLowerCase().includes(search.toLowerCase());
+  // Sin tildes ni mayúsculas y con las palabras en cualquier orden (utils/busqueda.ts).
+  const filtered = (text: string) => coincideBusqueda(text, search);
 
   const visibleAmbientes = ambientes.filter((a) =>
     filtered(`${a.nombre_a} ${a.descripcion_a ?? ""}`)
@@ -939,7 +940,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     filtered(`${s.nombre ?? s.nombre_s ?? ""} ${s.descripcion ?? s.descripcion_s ?? ""}`)
   );
   const visibleEventos = eventos.filter((e) =>
-    filtered(`${e.nombre_er} ${e.descripcion_er ?? ""} ${e.estado_er}`)
+    filtered(`#${e.id_er} ${e.nombre_er} ${e.descripcion_er ?? ""} ${e.estado_er} ${(e.fecha_er ?? "").slice(0, 10)} ${e.ambiente?.nombre_a ?? ""}`)
   );
   const visibleReservas = reservas.filter((r) =>
     filtered(`${r.id_rese} ${r.fecha_evento_rese} ${r.estado_rese}`)
@@ -1229,7 +1230,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
             <span className="admin-eyebrow">ADMINISTRACIÓN</span>
             <h1 key={section}>{sectionMeta[section].label}</h1>
           </div>
-          {section !== "ajustes" && section !== "copias" && section !== "ayuda" && section !== "guia" && <label className="admin-search">
+          {section !== "ajustes" && section !== "copias" && section !== "ayuda" && section !== "guia" && section !== "inicio" && section !== "reportes" && section !== "reservas" && <label className="admin-search">
             <Search size={17} />
             <input
               value={search}

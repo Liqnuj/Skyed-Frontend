@@ -9,6 +9,7 @@ import { asistentesDePrueba } from './datosPrueba';
 import { asistentesService, type DatosAsistente, type NuevoAsistente } from '../../services/asistentesService';
 import { limpiarPermisos, resumenPermisos, type Asistente, type Modulo, type Permisos } from '../../types/permisos';
 import { normalizarCorreo } from '../../utils/validaciones';
+import { coincideBusqueda } from '../../utils/busqueda';
 import '../../styles/shared/asistentes.css';
 
 type Confirmar = (opciones: OpcionesConfirmacion) => Promise<boolean>;
@@ -65,12 +66,9 @@ export default function AsistentesPanel({ modulo, search, notify, correoAdmin, c
     [asistentes],
   );
   const asistentesVisibles = useMemo(() => {
-    const consulta = search.trim().toLocaleLowerCase();
     return asistentes.filter((asistente) =>
       (filtroEstado === 'todos' || (asistente.activo ? 'activo' : 'inactivo') === filtroEstado) &&
-      (!consulta || `${asistente.nombre} ${asistente.apellido} ${asistente.correo} ${asistente.telefono}`
-        .toLocaleLowerCase()
-        .includes(consulta)),
+      coincideBusqueda(`${asistente.nombre} ${asistente.apellido} ${asistente.correo} ${asistente.telefono}`, search),
     );
   }, [asistentes, filtroEstado, search]);
 

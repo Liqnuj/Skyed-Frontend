@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import SocialWrapper from '../../components/social/SocialWrapper';
 import CanvasParticles from '../../components/social/CanvasParticles';
 import { useAuth } from '../../context/AuthContext'; // Importamos el contexto de autenticación
@@ -104,6 +105,17 @@ export default function Reserve() {
   const [fmessage, setFmessage] = useState('');
 
   const [tiposEvento, setTiposEvento] = useState<TipoEvento[]>([]);
+  const [params] = useSearchParams();
+
+  // Desde el inicio ("Elige tu celebración") se llega con ?tipo=Boda: se
+  // escoge ese tipo de evento en el formulario (si la persona no eligió otro).
+  useEffect(() => {
+    const pedido = params.get('tipo');
+    if (!pedido || ftype || tiposEvento.length === 0) return;
+    const limpiar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    const tipo = tiposEvento.find((t) => limpiar(t.nombre_tipo_eves) === limpiar(pedido));
+    if (tipo) setFtype(String(tipo.id_tipo_eves));
+  }, [params, tiposEvento]);
 
   // Errores por campo (id del campo -> mensaje). Se muestran en rojo debajo de cada campo.
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -810,6 +822,9 @@ export default function Reserve() {
       {envio && (
         <div className="rsv-wa-fondo" role="dialog" aria-modal="true" aria-labelledby="rsv-wa-titulo" onMouseDown={(e) => { if (e.target === e.currentTarget) setEnvio(null); }}>
           <div className="rsv-wa-card">
+            <button type="button" className="rsv-wa-cerrar" aria-label="Cerrar" title="Cerrar" onClick={() => setEnvio(null)}>
+              <i className="ti ti-x" aria-hidden="true" />
+            </button>
             <div className="rsv-wa-icono" aria-hidden="true"><i className="ti ti-brand-whatsapp" /></div>
             <h2 id="rsv-wa-titulo">¡Tu cotización quedó registrada!</h2>
             <p>
@@ -818,7 +833,6 @@ export default function Reserve() {
             </p>
             <pre className="rsv-wa-mensaje" tabIndex={0} aria-label="Mensaje que se enviará">{envio.mensaje}</pre>
             <div className="rsv-wa-acciones">
-              <button type="button" className="rsv-btn-atras" onClick={() => setEnvio(null)}>Más tarde</button>
               <a className="form-submit rsv-wa-enviar" href={envio.url} target="_blank" rel="noopener noreferrer" onClick={() => window.setTimeout(() => setEnvio(null), 300)}>
                 <i className="ti ti-brand-whatsapp" aria-hidden="true" /> Enviar por WhatsApp
               </a>

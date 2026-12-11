@@ -10,6 +10,7 @@ import { prepararImagen } from "../../utils/prepararImagen";
 import { limpiarCampoValidacion, validarFormularioDeportivo } from "../../utils/validarFormularioDeportivo";
 import { DRAFT_PREFIX, capitalizeFirst, clearDraft, usePersistentState } from "../../utils/borradorFormulario";
 import "../../styles/deportivo/PatrocinadorOpciones.css";
+import { coincideBusqueda } from "../../utils/busqueda";
 
 const MAX_GPX_MB = 5;
 
@@ -970,7 +971,7 @@ export default function AdminCatalogos({
   const q = normalizar(search.trim());
   const visiblesPatrocinadores = useMemo(
     () => patrocinadores.filter((p) => {
-      if (q && !normalizar(`${p.nombre_p} ${p.correo_p ?? ""} ${p.telefono_p ?? ""} ${(p.eventos ?? []).map((e) => `${e.nombre_e} ${etiquetaNivel(e.pivot?.nivel)} ${tiposDePivot(e.pivot?.tipos_aporte).map(etiquetaTipo).join(" ")}`).join(" ")}`).includes(q)) return false;
+      if (q && !coincideBusqueda(`${p.nombre_p} ${p.correo_p ?? ""} ${p.telefono_p ?? ""} ${(p.eventos ?? []).map((e) => `${e.nombre_e} ${etiquetaNivel(e.pivot?.nivel)} ${tiposDePivot(e.pivot?.tipos_aporte).map(etiquetaTipo).join(" ")}`).join(" ")}`, search)) return false;
       if (filtroEstadoPatrocinador && (p.estado_p ?? "activo") !== filtroEstadoPatrocinador) return false;
       const asignaciones = p.eventos ?? [];
       if (filtroEventoPatrocinador === FILTRO_SIN_EVENTO) return asignaciones.length === 0 && !filtroNivelPatrocinador && !filtroTipoPatrocinador;
@@ -991,11 +992,11 @@ export default function AdminCatalogos({
     setFiltroEstadoPatrocinador("");
   };
   const visiblesRutas = useMemo(
-    () => rutas.filter((r) => !q || normalizar(`${r.nombre_re} ${r.distancia_re ?? ""} ${r.desnivel_re ?? ""} ${r.estado_re ?? ""}`).includes(q)),
+    () => rutas.filter((r) => !q || coincideBusqueda(`${r.nombre_re} ${r.distancia_re ?? ""} ${r.desnivel_re ?? ""} ${r.estado_re ?? ""}`, search)),
     [rutas, q],
   );
   const visiblesEstaciones = useMemo(
-    () => estaciones.filter((e) => !q || normalizar(`${e.nombre_est ?? ""} ${e.tipo_est} ${e.kilometro_est ?? ""} ${e.estado_est ?? ""} ${e.descripcion_pest ?? ""}`).includes(q)),
+    () => estaciones.filter((e) => !q || coincideBusqueda(`${e.nombre_est ?? ""} ${e.tipo_est} ${e.kilometro_est ?? ""} ${e.estado_est ?? ""} ${e.descripcion_pest ?? ""}`, search)),
     [estaciones, q],
   );
 

@@ -1,7 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useParallaxHero } from '../../hooks/useParallaxHero';
+import CintaFotos, { type FotoCinta } from '../../components/shared/CintaFotos';
+import ExploradorCelebraciones from '../../components/social/ExploradorCelebraciones';
 import { Link } from 'react-router-dom';
 import SocialWrapper from '../../components/social/SocialWrapper';
-import { heroSlides, socialEvents, socialGallery } from '../../data/socialData';
+import { heroSlides, socialEvents } from '../../data/socialData';
 import { testimonioService } from '../../services/socialService';
 import type { TestimonioPublico } from '../../services/socialService';
 import HeroParticles from '../../components/social/HeroParticles';
@@ -31,7 +34,31 @@ const PARTICLES = Array.from({ length: 30 }, (_, i) => ({
   color: Math.random() > 0.5 ? 'rgba(201,168,76,0.6)' : 'rgba(245,230,239,0.4)',
 }));
 
+// Galería en movimiento (reemplaza la barra de cifras del inicio).
+const GALERIA_EVENTOS: FotoCinta[][] = [
+  [
+    { src: '/assets/social/boda_jardin.jpg', titulo: 'Bodas en jardín', detalle: 'Ceremonias al aire libre' },
+    { src: '/assets/social/xv_gala.jpg', titulo: 'Quinceañeras', detalle: 'Noches de gala' },
+    { src: '/assets/social/evento_corporativo.jpg', titulo: 'Corporativos', detalle: 'Lanzamientos y convenciones' },
+    { src: '/assets/social/cumpleanos.jpg', titulo: 'Cumpleaños', detalle: 'Celebraciones a tu medida' },
+    { src: '/assets/social/boda_destino.jpg', titulo: 'Bodas de destino', detalle: 'Lugares que enamoran' },
+    { src: '/assets/social/fiesta_grado.jpg', titulo: 'Grados', detalle: 'El cierre de una etapa' },
+    { src: '/assets/social/baby_shower.jpg', titulo: 'Baby shower', detalle: 'Detalles con ternura' },
+  ],
+  [
+    { src: '/assets/social/galeria_salon.jpg', titulo: 'Salones', detalle: 'Montajes completos' },
+    { src: '/assets/social/galeria_mesa.jpg', titulo: 'Mesas', detalle: 'Decoración y mantelería' },
+    { src: '/assets/social/lugar_hacienda.jpg', titulo: 'Haciendas', detalle: 'Espacios campestres' },
+    { src: '/assets/social/galeria_brindis.jpg', titulo: 'Brindis', detalle: 'Momentos para recordar' },
+    { src: '/assets/social/lugar_terraza.jpg', titulo: 'Terrazas', detalle: 'Atardeceres de fiesta' },
+    { src: '/assets/social/galeria_gala.jpg', titulo: 'Galas', detalle: 'Iluminación y ambiente' },
+    { src: '/assets/social/lugar_casa_vidrio.jpg', titulo: 'Casa de vidrio', detalle: 'Luz natural todo el día' },
+  ],
+];
+
 export default function SocialHome() {
+  const heroRef = useRef<HTMLElement>(null);
+  useParallaxHero(heroRef);
   const [slide, setSlide] = useState(0);
   const [modalEvent, setModalEvent] = useState<number | null>(null);
   // null = cargando; [] = todavía no hay reseñas publicadas
@@ -56,7 +83,7 @@ export default function SocialHome() {
   return (
     <SocialWrapper>
       {/* HERO */}
-      <section className="hero" id="inicio">
+      <section className="hero" id="inicio" ref={heroRef}>
         <div className="hero-particles">
           {PARTICLES.map((p) => (
             <span
@@ -92,7 +119,7 @@ export default function SocialHome() {
           <p className="hero-sub">Bodas de ensueño, quinceañeras que emocionan, cumpleaños que sorprenden y corporativos que inspiran. Cada detalle, perfectamente orquestado.</p>
           <div className="hero-actions">
             <Link title="Explorar los eventos" to="/social/eventos" className="btn-primary">✦ Explorar eventos</Link>
-            <a title="Solicitar una cotización" href="#contacto" className="btn-outline">Solicitar cotización</a>
+            <Link title="Solicitar una cotización" to="/social/reservar" className="btn-outline">Solicitar cotización</Link>
           </div>
         </div>
 
@@ -110,12 +137,8 @@ export default function SocialHome() {
         </div>
       </section>
 
-      {/* STATS */}
-      <div className="stats-bar">
-        <div className="stat-item"><div className="stat-num">850+</div><div className="stat-label">Eventos realizados</div></div>
-        <div className="stat-item"><div className="stat-num">98%</div><div className="stat-label">Clientes satisfechos</div></div>
-        <div className="stat-item"><div className="stat-num">12</div><div className="stat-label">Años de experiencia</div></div>
-      </div>
+      {/* ELIGE TU CELEBRACIÓN (reemplaza las cifras) */}
+      <ExploradorCelebraciones />
 
       {/* ABOUT */}
       <section className="about-strip" id="nosotros">
@@ -143,7 +166,6 @@ export default function SocialHome() {
                 <li>Tecnología de vanguardia: iluminación, sonido y efectos especiales de nivel premium</li>
               </ul>
               <div className="about-cta">
-                <Link title="Ver nuestros eventos" to="/social/eventos" className="btn-primary">Ver nuestros eventos</Link>
                 <a title="Hablar con un asesor" href="#contacto" className="btn-asc">Hablar con un asesor</a>
               </div>
             </div>
@@ -184,38 +206,17 @@ export default function SocialHome() {
               </div>
             ))}
           </div>
-          <div className="events-load">
-            <Link title="Ver todos los eventos" to="/social/eventos" className="btn-primary">Ver todos los eventos →</Link>
-          </div>
         </div>
       </section>
 
-      {/* GALLERY */}
-      <section className="gallery-section">
-        <div className="container">
-          <div className="text-center reveal">
-            <span className="section-label">Galería</span>
-            <h2 className="section-title">Momentos que<br /><em>hemos creado</em></h2>
-          </div>
-        </div>
-        <div style={{ overflow: 'hidden', marginTop: '3.5rem' }}>
-          <div className="gallery-track">
-            {[...socialGallery, ...socialGallery].map((g, i) => (
-              <div key={`${g.image}-${i}`} className="gallery-item">
-                <div className="img-placeholder media-fill">
-                  <img src={g.image} alt={g.title} className="media-fill-img" />
-                </div>
-                <div className="gallery-item-overlay">
-                  <div>
-                    <div className="gallery-item-title">{g.title}</div>
-                    <div className="gallery-item-sub">{g.sub}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* GALERÍA en movimiento */}
+      <CintaFotos
+        variante="social"
+        etiqueta="Inspiración"
+        titulo="Cada celebración, una historia"
+        descripcion="Bodas, quinceañeras, grados y eventos corporativos: mira los estilos y lugares que podemos preparar para ti."
+        filas={GALERIA_EVENTOS}
+      />
 
       {/* TESTIMONIALS */}
       <section className="testimonials-section">
@@ -253,11 +254,15 @@ export default function SocialHome() {
           )}
 
           <div className="testimonials-cta reveal">
-            <p>¿Ya viviste tu evento con nosotros?</p>
-            <Link title="Deja tu reseña desde tus reservas" to="/social/perfil?tab=reservas" className="btn-primary">
-              Cuéntanos tu experiencia
+            <span className="testimonials-cta-icono" aria-hidden="true"><i className="ti ti-message-heart" /></span>
+            <div className="testimonials-cta-texto">
+              <h3>¿Ya viviste tu evento con nosotros?</h3>
+              <p>Tu opinión ayuda a otras familias a elegir y a nosotros a mejorar. Califica tu evento y cuéntanos cómo te fue.</p>
+              <small><i className="ti ti-info-circle" aria-hidden="true" /> Puedes dejar tu reseña cuando tu reserva esté completada.</small>
+            </div>
+            <Link title="Deja tu reseña desde tus reservas" to="/social/perfil?tab=reservas" className="btn-primary testimonials-cta-boton">
+              <i className="ti ti-star" aria-hidden="true" /> Cuéntanos tu experiencia
             </Link>
-            <small>Puedes dejar tu reseña cuando tu reserva esté completada.</small>
           </div>
         </div>
       </section>

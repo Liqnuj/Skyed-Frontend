@@ -139,7 +139,7 @@ export default function AdminReservasLista({ tipos, ambientes, onChanged, notify
           <Search size={16} />
           <input
             type="search"
-            placeholder="Buscar por cliente, correo, teléfono, lugar, nombre o #número"
+            placeholder="Buscar por cliente, correo, teléfono, lugar, tipo de evento o #número"
             value={filtros.q ?? ''}
             onChange={(e) => set('q', e.target.value)}
             maxLength={100}

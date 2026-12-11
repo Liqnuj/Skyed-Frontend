@@ -1,0 +1,171 @@
+/* Cinta de fotos en movimiento del inicio de Social y Deportivo
+   (components/shared/CintaFotos.tsx). */
+
+.cinta {
+  --cinta-acento: #2c9caf;
+  --cinta-fondo: #f6f8fb;
+  --cinta-texto: #0f172a;
+  --cinta-suave: #475569;
+  position: relative;
+  overflow: hidden;
+  padding: 4.5rem 0 3.5rem;
+  background: var(--cinta-fondo);
+  color: var(--cinta-texto);
+}
+.cinta--social {
+  --cinta-acento: #9c02ae;
+  --cinta-fondo: #fbf7fc;
+  --cinta-texto: #2d0a3a;
+  --cinta-suave: #6b4a78;
+}
+.cinta--deportivo {
+  --cinta-acento: #2c9caf;
+  --cinta-fondo: #f3f7f9;
+  --cinta-texto: #0b2545;
+  --cinta-suave: #475569;
+}
+.dark-mode .cinta--social { --cinta-fondo: #120a18; --cinta-texto: #f5ecf8; --cinta-suave: #c9b3d3; --cinta-acento: #d68cff; }
+.dark-mode .cinta--deportivo { --cinta-fondo: #0a1018; --cinta-texto: #e6f1f5; --cinta-suave: #9fb3c2; --cinta-acento: #7fe3ee; }
+
+.cinta-cabecera {
+  width: min(760px, 92%);
+  margin: 0 auto 2.25rem;
+  text-align: center;
+}
+.cinta-etiqueta {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cinta-acento) 12%, transparent);
+  color: var(--cinta-acento);
+  font-size: calc(0.72rem * var(--fs-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cinta .cinta-titulo {
+  margin: 0 0 0.6rem;
+  color: var(--cinta-texto);
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  line-height: 1.15;
+}
+.cinta--social .cinta-titulo { font-family: 'Playfair Display', serif; }
+.cinta .cinta-texto {
+  margin: 0;
+  color: var(--cinta-suave);
+  font-size: calc(1rem * var(--fs-scale, 1));
+  line-height: 1.6;
+}
+
+/* Fila: los bordes se desvanecen para que las fotos "entren" y "salgan". */
+.cinta-fila {
+  overflow: hidden;
+  padding: 0.5rem 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.cinta-fila + .cinta-fila { margin-top: 0.4rem; }
+
+.cinta-pista {
+  display: flex;
+  width: max-content;
+  animation: cintaAvanza var(--cinta-duracion, 40s) linear infinite;
+}
+.cinta-fila--inversa .cinta-pista { animation-direction: reverse; }
+.cinta-fila:hover .cinta-pista,
+.cinta-fila:focus-within .cinta-pista { animation-play-state: paused; }
+
+.cinta-grupo {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  list-style: none;
+}
+
+.cinta-foto {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(220px, 24vw, 300px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--cinta-acento) 15%, #000);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  transform: translateZ(0);
+}
+.cinta-fila--inversa .cinta-foto { aspect-ratio: 16 / 10; }
+.cinta-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
+}
+.cinta-foto:hover img { transform: scale(1.06); }
+
+.cinta-pie {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 2.2rem 1rem 0.85rem;
+  background: linear-gradient(180deg, transparent, rgba(5, 8, 15, 0.82));
+  color: #fff;
+  text-align: left;
+}
+.cinta-pie strong { font-size: calc(0.98rem * var(--fs-scale, 1)); line-height: 1.25; }
+.cinta-pie span { font-size: calc(0.78rem * var(--fs-scale, 1)); opacity: 0.85; }
+.cinta-pie::before {
+  content: '';
+  width: 28px;
+  height: 3px;
+  margin-bottom: 0.4rem;
+  border-radius: 3px;
+  background: var(--cinta-acento);
+}
+
+.cinta-accion { margin-top: 2rem; text-align: center; }
+.cinta .cinta-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--cinta-acento);
+  color: var(--cinta-acento);
+  font-weight: 700;
+  font-size: calc(0.92rem * var(--fs-scale, 1));
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.cinta .cinta-boton:hover { background: var(--cinta-acento); color: #fff; transform: translateY(-2px); }
+.dark-mode .cinta .cinta-boton:hover { color: #0a0a0a; }
+.cinta .cinta-boton:focus-visible { outline: 2px solid var(--cinta-acento); outline-offset: 3px; }
+
+@keyframes cintaAvanza {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Sin animación: fila que se desliza a mano. */
+@media (prefers-reduced-motion: reduce) {
+  .cinta-fila {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cinta-pista { animation: none; }
+  .cinta-grupo[aria-hidden] { display: none; }
+  .cinta-foto { scroll-snap-align: start; }
+  .cinta-foto img { transition: none; }
+}
+
+@media (max-width: 640px) {
+  .cinta { padding: 3.25rem 0 2.75rem; }
+  .cinta-foto { width: 210px; }
+  .cinta-grupo { gap: 0.75rem; }
+}

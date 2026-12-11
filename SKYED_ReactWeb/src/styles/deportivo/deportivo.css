@@ -3055,3 +3055,40 @@
     border-bottom: none !important;
   }
 }
+/* ---------- Carrusel principal: pantalla completa + parallax ----------
+   Ocupa todo el alto visible debajo del menú (67px). Al bajar, la imagen
+   sube más despacio que la página y se acerca un poco, y el texto sube un
+   poco más rápido (variables de hooks/useParallaxHero.ts). */
+.mod-deportivo .hero {
+  height: calc(100vh - 67px);
+  height: calc(100svh - 67px);
+  min-height: 520px;
+}
+.mod-deportivo .hero .slides {
+  translate: 0 calc(var(--parallax, 0px) * 0.45);
+  scale: calc(1 + var(--parallax-p, 0) * 0.08);
+  will-change: translate, scale;
+}
+.mod-deportivo .hero .hero-content {
+  translate: 0 calc(var(--parallax, 0px) * -0.15);
+}
+
+/* ---------- Número de cada paso ("Así de fácil es participar") ----------
+   El círculo y el número eran del mismo color (turquesa): no se veía.
+   Ahora el círculo es claro con el número en turquesa (oscuro en modo oscuro). */
+.mod-deportivo .skyed-step__num {
+  top: -8px;
+  right: -8px;
+  width: 26px;
+  height: 26px;
+  background: #ffffff !important;
+  color: #1f7f90;
+  border: 2px solid var(--accent);
+  font-size: calc(0.8rem * var(--fs-scale, 1));
+  line-height: 1;
+  box-shadow: 0 4px 10px rgba(11, 37, 69, 0.25);
+}
+.mod-deportivo.dark-mode .skyed-step__num {
+  background: #0b1220 !important;
+  color: #7fe3ee;
+}

@@ -1,0 +1,396 @@
+/* Página principal: "Dos mundos, infinitas experiencias" (.mundos) y
+   "Nuestra esencia" (.esencia). Colores de cada módulo: Social #9c02ae y
+   Deportivo #2c9caf. Usa las variables del tema principal (--text, --panel...). */
+
+.mod-principal .mundos,
+.mod-principal .esencia {
+  --mundo-social: #9c02ae;
+  --mundo-deportivo: #2c9caf;
+  width: min(1120px, 100%);
+  margin: 3rem auto 0;
+  text-align: left;
+}
+.mod-principal.dark-mode .mundos,
+.mod-principal.dark-mode .esencia {
+  --mundo-social: #c94ddb;
+  --mundo-deportivo: #4fc3d6;
+}
+
+/* =================== Dos mundos =================== */
+.mod-principal .mundos-cabeceras {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 2.75rem;
+}
+.mod-principal .mundos-cab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  min-height: 220px;
+  padding: 1.9rem 2rem;
+  border-radius: 28px;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  isolation: isolate;
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+.mod-principal .mundos-cab::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: transform .6s ease;
+}
+.mod-principal .mundos-cab::after {
+  /* Brillo diagonal que pasa al acercar el mouse */
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  z-index: -1;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .18) 50%, transparent 60%);
+  transform: translateX(-60%);
+  transition: transform .8s ease;
+}
+.mod-principal .mundos-cab:hover { transform: translateY(-6px); }
+.mod-principal .mundos-cab:hover::before { transform: scale(1.06); }
+.mod-principal .mundos-cab:hover::after { transform: translateX(60%); }
+.mod-principal .mundos-cab:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.mod-principal .mundos-cab--social::before {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .14), transparent 45%),
+    linear-gradient(135deg, #3d1450, #6a1a80 55%, #8e3a90);
+}
+.mod-principal .mundos-cab--social { box-shadow: 0 24px 46px -32px rgba(122, 26, 140, .8); align-items: flex-start; }
+.mod-principal .mundos-cab--deportivo::before {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, .14), transparent 45%),
+    linear-gradient(225deg, #0e3e4a, #17697a 55%, #2f8f94);
+}
+.mod-principal .mundos-cab--deportivo { box-shadow: 0 24px 46px -32px rgba(23, 105, 122, .85); align-items: flex-end; text-align: right; }
+.mod-principal .mundos-cab-icono {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: .6rem;
+  border-radius: 16px;
+  font-size: 1.6rem;
+  background: rgba(255, 255, 255, .18);
+  border: 1px solid rgba(255, 255, 255, .3);
+  backdrop-filter: blur(4px);
+}
+.mod-principal .mundos-cab-nombre {
+  font-size: calc(.72rem * var(--fs-scale, 1));
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  opacity: .85;
+}
+.mod-principal .mundos-cab strong {
+  font-family: 'Playfair Display', serif;
+  font-size: calc(1.65rem * var(--fs-scale, 1));
+  line-height: 1.15;
+}
+.mod-principal .mundos-cab-texto { max-width: 340px; font-size: calc(.92rem * var(--fs-scale, 1)); opacity: .9; line-height: 1.5; }
+.mod-principal .mundos-cab-entrar {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: auto;
+  padding-top: .9rem;
+  font-weight: 700;
+  font-size: calc(.92rem * var(--fs-scale, 1));
+}
+.mod-principal .mundos-cab-entrar i { transition: transform .25s ease; }
+.mod-principal .mundos-cab:hover .mundos-cab-entrar i { transform: translateX(4px); }
+
+/* Orbe central que une los dos mundos */
+.mod-principal .mundos-orbe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--panel, #fff);
+  box-shadow: 0 0 0 6px var(--bg, #f5f7fb), 0 18px 40px -16px rgba(15, 23, 42, .5);
+}
+.mod-principal .mundos-orbe::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(from 0deg, var(--mundo-social), var(--mundo-deportivo), var(--mundo-social));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: mundosGira 8s linear infinite;
+}
+.mod-principal .mundos-orbe span {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--mundo-deportivo);
+}
+.mod-principal .mundos-orbe em { color: var(--mundo-social); font-style: italic; }
+
+/* Filas espejo con la línea central */
+.mod-principal .mundos-filas {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.mod-principal .mundos-filas::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, var(--mundo-social), var(--mundo-deportivo));
+  opacity: .5;
+}
+.mod-principal .mundos-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 56px 1fr;
+  align-items: center;
+  gap: 1.25rem;
+}
+.mod-principal .mundos-nodo {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: calc(.82rem * var(--fs-scale, 1));
+  color: var(--text, #0f172a);
+  background: var(--panel, #fff);
+  border: 2px solid transparent;
+  background-image: linear-gradient(var(--panel, #fff), var(--panel, #fff)), linear-gradient(135deg, var(--mundo-social), var(--mundo-deportivo));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  transition: transform .3s ease;
+}
+.mod-principal .mundos-fila:hover .mundos-nodo { transform: scale(1.12); }
+.mod-principal .mundos-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.15rem 1.3rem;
+  border-radius: 20px;
+  background: var(--panel, #fff);
+  border: 1px solid var(--border, rgba(15, 23, 42, .08));
+  transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+}
+.mod-principal .mundos-item--social { justify-content: flex-end; text-align: right; }
+.mod-principal .mundos-item--social:hover { transform: translateX(-6px); border-color: var(--mundo-social); box-shadow: 0 18px 36px -24px var(--mundo-social); }
+.mod-principal .mundos-item--deportivo:hover { transform: translateX(6px); border-color: var(--mundo-deportivo); box-shadow: 0 18px 36px -24px var(--mundo-deportivo); }
+.mod-principal .mundos-item h4 {
+  margin: 0 0 .25rem;
+  font-size: calc(1rem * var(--fs-scale, 1));
+  color: var(--text, #0f172a);
+}
+.mod-principal .mundos-item p {
+  margin: 0;
+  font-size: calc(.86rem * var(--fs-scale, 1));
+  line-height: 1.5;
+  color: var(--text-dim, #475569);
+}
+.mod-principal .mundos-item-icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 1.35rem;
+}
+.mod-principal .mundos-item--social .mundos-item-icono { color: var(--mundo-social); background: color-mix(in srgb, var(--mundo-social) 13%, transparent); }
+.mod-principal .mundos-item--deportivo .mundos-item-icono { color: var(--mundo-deportivo); background: color-mix(in srgb, var(--mundo-deportivo) 14%, transparent); }
+
+/* =================== Nuestra esencia ===================
+   Diseño editorial y neutro (sin morado ni azul): la tipografía es la
+   protagonista y un solo acento cálido color arena. */
+.mod-principal .esencia {
+  --esencia-acento: #a8824f;
+  --esencia-fondo: #fbf9f6;
+}
+.mod-principal.dark-mode .esencia {
+  --esencia-acento: #d7b98b;
+  --esencia-fondo: #15130f;
+}
+.mod-principal .esencia {
+  padding: clamp(1.75rem, 4vw, 3.25rem);
+  border-radius: 28px;
+  background: var(--esencia-fondo);
+  border: 1px solid var(--border, rgba(15, 23, 42, .08));
+}
+.mod-principal .esencia-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: end;
+  padding-bottom: 2.25rem;
+  border-bottom: 1px solid var(--border, rgba(15, 23, 42, .1));
+}
+.mod-principal .esencia-frase {
+  margin: 0;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.01em;
+  color: var(--text, #0f172a);
+}
+.mod-principal .esencia-frase em {
+  font-style: italic;
+  color: var(--esencia-acento);
+}
+.mod-principal .esencia-origen p {
+  margin: 0 0 1rem;
+  font-size: calc(1rem * var(--fs-scale, 1));
+  line-height: 1.65;
+  color: var(--text-dim, #475569);
+}
+.mod-principal .esencia-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: calc(.78rem * var(--fs-scale, 1));
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text, #0f172a);
+}
+.mod-principal .esencia-sello i { color: var(--esencia-acento); font-size: 1rem; }
+
+.mod-principal .esencia-pilares {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.25rem;
+  padding-top: 2.25rem;
+}
+.mod-principal .esencia-pilar {
+  position: relative;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--text, #0f172a);
+}
+.mod-principal .esencia-pilar::after {
+  /* Línea de acento que crece al pasar el mouse */
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--esencia-acento);
+  transition: width .45s ease;
+}
+.mod-principal .esencia-pilar:hover::after { width: 100%; }
+.mod-principal .esencia-num {
+  display: block;
+  margin-bottom: .5rem;
+  font-size: calc(.78rem * var(--fs-scale, 1));
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--esencia-acento);
+}
+.mod-principal .esencia-pilar h3 {
+  margin: 0 0 .65rem;
+  font-family: 'Playfair Display', serif;
+  font-size: calc(1.6rem * var(--fs-scale, 1));
+  font-weight: 600;
+  color: var(--text, #0f172a);
+}
+.mod-principal .esencia-pilar p {
+  margin: 0;
+  font-size: calc(.95rem * var(--fs-scale, 1));
+  line-height: 1.7;
+  color: var(--text-dim, #475569);
+}
+.mod-principal .esencia-valores {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-principal .esencia-valores li {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  font-size: calc(.93rem * var(--fs-scale, 1));
+  line-height: 1.5;
+  color: var(--text-dim, #475569);
+}
+.mod-principal .esencia-valores i { flex-shrink: 0; color: var(--esencia-acento); font-size: 1.05rem; transform: translateY(2px); }
+.mod-principal .esencia-valores strong { color: var(--text, #0f172a); font-weight: 700; }
+
+@keyframes mundosGira { to { transform: rotate(360deg); } }
+
+/* =================== Pantallas pequeñas =================== */
+@media (max-width: 860px) {
+  .mod-principal .mundos-cabeceras { grid-template-columns: 1fr; }
+  .mod-principal .mundos-orbe { display: none; }
+  .mod-principal .mundos-cab--deportivo { align-items: flex-start; text-align: left; }
+  .mod-principal .mundos-filas::before { display: none; }
+  .mod-principal .mundos-fila { grid-template-columns: 1fr; gap: .6rem; }
+  .mod-principal .mundos-nodo { display: none; }
+  .mod-principal .mundos-item--social { flex-direction: row-reverse; justify-content: flex-end; text-align: left; }
+  .mod-principal .esencia-intro { grid-template-columns: 1fr; gap: 1.25rem; }
+  .mod-principal .esencia-pilares { grid-template-columns: 1fr; gap: 1.75rem; }
+}
+@media (max-width: 480px) {
+}
+@media (prefers-reduced-motion: reduce) {
+  .mod-principal .mundos-orbe::before { animation: none; }
+  .mod-principal .mundos-cab,
+  .mod-principal .mundos-cab::before,
+  .mod-principal .mundos-cab::after { transition: none; }
+}
+
+/* =================== "Elige tu destino" (tarjetas de arriba) ===================
+   Antes casi negras (#251a29 / #132d33) y muy apagadas frente a "Dos mundos".
+   Se llevan al mismo punto medio de color, ni neón ni apagado. */
+.mod-principal .choose-wrap .choose-social,
+.mod-principal .choose-wrap .choose-social:hover {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(142, 58, 144, .35), transparent 55%),
+    linear-gradient(160deg, #3a1a48 0%, #2a1636 55%, #22132c 100%);
+  border-color: rgba(142, 58, 144, .35);
+}
+.mod-principal .choose-wrap .choose-sport,
+.mod-principal .choose-wrap .choose-sport:hover {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(47, 143, 148, .35), transparent 55%),
+    linear-gradient(200deg, #12434e 0%, #10333c 55%, #0d2a31 100%);
+  border-color: rgba(47, 143, 148, .35);
+}
+.mod-principal .choose-wrap .choose-social:hover { border-color: #8e3a90; }
+.mod-principal .choose-wrap .choose-sport:hover { border-color: #2f8f94; }
+.mod-principal .choose-wrap .choose-orb { opacity: .22; }
+/* Al pasar el mouse solo se mueve y se ilumina el borde: el fondo no cambia
+   (antes pasaba a un color sólido y "saltaba" entre colores). */
+.mod-principal .choose-wrap .choose-half { transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.mod-principal .choose-wrap .choose-social:hover { box-shadow: 0 24px 46px -30px rgba(142, 58, 144, .7); }
+.mod-principal .choose-wrap .choose-sport:hover { box-shadow: 0 24px 46px -30px rgba(47, 143, 148, .7); }
