@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { coincideBusqueda } from "../../utils/busqueda";
 import jsQR from "jsqr";
 import ReportesPersonalizadosDeportivo from "../../components/deportivo/ReportesPersonalizadosDeportivo";
 
@@ -230,6 +231,16 @@ type Ingreso = {
   nombre?: string;
   evento?: string;
   entrada?: string;
+};
+
+/** Nombre visible de cada rol en el filtro de usuarios. */
+const ETIQUETA_ROL: Record<string, string> = {
+  adminDeportivo: "Administrador deportivo",
+  adminSocial: "Administrador social",
+  superadmin: "Superadministrador",
+  asistente: "Asistente",
+  participante: "Participante",
+  cliente: "Cliente",
 };
 
 const CATEGORIAS_EVENTO: Array<{ value: string; label: string }> = [
@@ -1073,8 +1084,8 @@ const [pqrTotal, setPqrTotal] = useState(0);
     }
   }, [params]);
 
-  const filtered = (text: string) =>
-    text.toLowerCase().includes(search.toLowerCase());
+  // Sin tildes ni mayúsculas y con las palabras en cualquier orden (utils/busqueda.ts).
+  const filtered = (text: string) => coincideBusqueda(text, search);
 
   const STOCK_BAJO = 10; // kits con este stock o menos se consideran "stock bajo"
 
@@ -1093,7 +1104,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
         : Number(e.cupos_disponibles) <= 0;
     })
     .filter((e) =>
-      filtered(`${e.nombre} ${e.categoria} ${e.ubicacion} ${e.estado}`)
+      filtered(`#${e.id} ${e.nombre} ${e.categoria} ${CATEGORIAS_EVENTO.find((c) => c.value === e.categoria)?.label ?? ""} ${e.ubicacion} ${e.estado} ${(e.fecha ?? "").slice(0, 10)}`)
     );
   const visiblePagos = pagos
     .filter((p) => filtroPago === "todos" || p.estado_p === filtroPago)
@@ -1418,7 +1429,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
             <span className="admin-eyebrow">ADMINISTRACIÓN</span>
             <h1 key={section}>{sectionMeta[section].label}</h1>
           </div>
-          {section !== "acceso" && section !== "inicio" && section !== "ajustes" && section !== "copias" && section !== "guia" && (
+          {section !== "acceso" && section !== "inicio" && section !== "ajustes" && section !== "copias" && section !== "guia" && section !== "reportes" && section !== "ayuda" && (
             <label className="admin-search">
               <Search size={17} />
               <input
@@ -1862,7 +1873,7 @@ const [pqrTotal, setPqrTotal] = useState(0);
                 <ShieldCheck size={15} /> Gestionar roles
               </button>}
               {filtroSelect(filtroRolUsuario, setFiltroRolUsuario, "Filtrar por rol", "Todos los roles",
-                rolesUsuario.map(r => ({ value: r, label: r })))}
+                rolesUsuario.map(r => ({ value: r, label: ETIQUETA_ROL[r] ?? r })))}
               {filtroSelect(filtroEstadoUsuario, setFiltroEstadoUsuario, "Filtrar por estado", "Todos los estados", [
                 { value: "activo", label: "Activo" },
                 { value: "inactivo", label: "Inactivo" },

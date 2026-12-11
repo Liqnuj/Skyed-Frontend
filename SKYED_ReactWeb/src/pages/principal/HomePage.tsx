@@ -6,6 +6,7 @@ import PrincipalNav from '../../components/principal/PrincipalNav';
 import PrincipalFooter from '../../components/principal/PrincipalFooter';
 import { useEnlaceEntrada } from '../../components/principal/EntradaModulo';
 import { rutaPerfil } from '../../utils/siteContext';
+import '../../styles/principal/secciones.css';
 
 const TICKER_ITEMS: [string, string, string][] = [
   ['g', 'ti-confetti', 'Bodas'],
@@ -18,6 +19,33 @@ const TICKER_ITEMS: [string, string, string][] = [
   ['t', 'ti-flag', 'BMX'],
   ['g', 'ti-music', 'Lanzamientos'],
   ['t', 'ti-users', '25K ciclistas activos'],
+];
+
+/** "Dos mundos": cada fila empareja una función de Social con una de Deportivo. */
+const FILAS_MUNDOS: Array<{ social: [string, string, string]; deportivo: [string, string, string] }> = [
+  {
+    social: ['ti-building-carousel', 'Eventos y lugares', 'Explora bodas, quinceañeras y corporativos, y los lugares con su capacidad y precio de referencia.'],
+    deportivo: ['ti-route', 'Rutas en el mapa', 'Revisa el recorrido de cada evento con su ruta GPX, distancia y desnivel antes de inscribirte.'],
+  },
+  {
+    social: ['ti-file-invoice', 'Cotiza en minutos', 'Cuéntanos tu idea en un formulario por pasos y envíala al WhatsApp de logística con un clic.'],
+    deportivo: ['ti-id-badge', 'Inscripción y kit', 'Elige tu categoría y la talla de tu kit, y sube el comprobante de pago desde tu cuenta.'],
+  },
+  {
+    social: ['ti-progress-check', 'Sigue tu reserva', 'Mira en tu perfil cada etapa: en revisión, en planificación, confirmada y el día del evento.'],
+    deportivo: ['ti-qrcode', 'Entrada con QR', 'Al aprobarse tu pago recibes un código QR para entrar al evento y reclamar tu kit.'],
+  },
+  {
+    social: ['ti-message-2', 'PQRS con radicado', 'Radica peticiones, quejas o reclamos y sigue la respuesta con su número de radicado.'],
+    deportivo: ['ti-trophy', 'Resultados por categoría', 'Consulta tiempos y posiciones de cada evento y guarda tu historial de carreras.'],
+  },
+];
+
+const VALORES: [string, string, string][] = [
+  ['ti-diamond', 'Excelencia', 'Cada detalle, bien hecho.'],
+  ['ti-flame', 'Pasión', 'Amamos lo que celebramos.'],
+  ['ti-bulb', 'Innovación', 'Tecnología al servicio de la gente.'],
+  ['ti-heart-handshake', 'Compromiso', 'Contigo de principio a fin.'],
 ];
 
 export default function HomePage() {
@@ -150,46 +178,48 @@ export default function HomePage() {
         <h2>Dos mundos, infinitas experiencias</h2>
         <p className="section-sub">Cada plataforma fue diseñada con un propósito claro: darte exactamente lo que necesitas.</p>
 
-        <div className="find-grid">
-          <div className="find-col">
-            <div className="find-col-header fch-social"><i className="ti ti-confetti" /> SkyedSocial</div>
-            <div className="find-card">
-              <div className="find-ic gold-ic"><i className="ti ti-calendar-event" /></div>
-              <div className="find-info"><h4>Explorador de eventos</h4><p>Navega por todos los eventos disponibles y encuentra el que se adapta a tu ocasión especial.</p></div>
-            </div>
-            <div className="find-card">
-              <div className="find-ic gold-ic"><i className="ti ti-file-invoice" /></div>
-              <div className="find-info"><h4>Cotizador instantáneo</h4><p>Recibe una propuesta personalizada en minutos con todos los detalles de tu evento.</p></div>
-            </div>
-            <div className="find-card">
-              <div className="find-ic gold-ic"><i className="ti ti-photo" /></div>
-              <div className="find-info"><h4>Galería de inspiración</h4><p>Explora fotos y videos de eventos anteriores para inspirar tu próxima celebración.</p></div>
-            </div>
-            <div className="find-card">
-              <div className="find-ic gold-ic"><i className="ti ti-headset" /></div>
-              <div className="find-info"><h4>Asistencia personalizada</h4><p>Un coordinador dedicado te acompaña desde la planeación hasta el último detalle.</p></div>
-            </div>
+        <div className="mundos">
+          <div className="mundos-cabeceras">
+            <a {...enlaceSocial} className="mundos-cab mundos-cab--social" title="Entrar a SkyedSocial">
+              <span className="mundos-cab-icono" aria-hidden="true"><i className="ti ti-confetti" /></span>
+              <span className="mundos-cab-nombre">SkyedSocial</span>
+              <strong>Celebraciones a tu medida</strong>
+              <span className="mundos-cab-texto">Bodas, quinceañeras, cumpleaños y eventos corporativos.</span>
+              <span className="mundos-cab-entrar">Entrar <i className="ti ti-arrow-right" aria-hidden="true" /></span>
+            </a>
+
+            <span className="mundos-orbe" aria-hidden="true"><span>SKY<em>ED</em></span></span>
+
+            <a {...enlaceDeportivo} className="mundos-cab mundos-cab--deportivo" title="Entrar a SKYED Deportivo">
+              <span className="mundos-cab-icono" aria-hidden="true"><i className="ti ti-bike" /></span>
+              <span className="mundos-cab-nombre">SKYED Deportivo</span>
+              <strong>Ciclismo por Boyacá</strong>
+              <span className="mundos-cab-texto">Ruta, MTB y gravel: inscríbete, paga y recibe tu QR.</span>
+              <span className="mundos-cab-entrar">Entrar <i className="ti ti-arrow-right" aria-hidden="true" /></span>
+            </a>
           </div>
 
-          <div className="find-col">
-            <div className="find-col-header fch-sport"><i className="ti ti-bike" /> SKYED Deportivo</div>
-            <div className="find-card_event">
-              <div className="find-ic teal-ic"><i className="ti ti-map-2" /></div>
-              <div className="find-info"><h4>Mapa de eventos</h4><p>Encuentra competencias cerca de ti: ruta, MTB, gravel, pista y BMX en toda Colombia.</p></div>
-            </div>
-            <div className="find-card_event">
-              <div className="find-ic teal-ic"><i className="ti ti-id-badge" /></div>
-              <div className="find-info"><h4>Inscripción y dorsal</h4><p>Regístrate en segundos y gestiona tu número de dorsal y kit desde tu panel personal.</p></div>
-            </div>
-            <div className="find-card_event">
-              <div className="find-ic teal-ic"><i className="ti ti-chart-line" /></div>
-              <div className="find-info"><h4>Rankings en tiempo real</h4><p>Sigue tu posición en el ranking general y por categoría durante y después del evento.</p></div>
-            </div>
-            <div className="find-card_event">
-              <div className="find-ic teal-ic"><i className="ti ti-users-group" /></div>
-              <div className="find-info"><h4>Comunidad ciclista</h4><p>Conecta con más de 25.000 ciclistas activos, comparte rutas y vive la pasión colectiva.</p></div>
-            </div>
-          </div>
+          <ol className="mundos-filas">
+            {FILAS_MUNDOS.map(({ social, deportivo }, i) => (
+              <li key={social[1]} className="mundos-fila">
+                <div className="mundos-item mundos-item--social">
+                  <div>
+                    <h4>{social[1]}</h4>
+                    <p>{social[2]}</p>
+                  </div>
+                  <span className="mundos-item-icono" aria-hidden="true"><i className={`ti ${social[0]}`} /></span>
+                </div>
+                <span className="mundos-nodo" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <div className="mundos-item mundos-item--deportivo">
+                  <span className="mundos-item-icono" aria-hidden="true"><i className={`ti ${deportivo[0]}`} /></span>
+                  <div>
+                    <h4>{deportivo[1]}</h4>
+                    <p>{deportivo[2]}</p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -199,23 +229,40 @@ export default function HomePage() {
       <section className="section section-mv" id="quienes">
         <p className="section-eyebrow muted">Quiénes somos</p>
         <h2>Nuestra esencia</h2>
-        <p className="section-sub">Somos más que una plataforma. Somos el puente entre lo que sueñas y lo que vives.</p>
+        <p className="section-sub">Lo que nos mueve, hacia dónde vamos y cómo trabajamos.</p>
 
-        <div className="mv-grid">
-          <div className="mv-card">
-            <div className="mv-icon mv-purple"><i className="ti ti-eye" /></div>
-            <h3>Visión</h3>
-            <p>Ser la plataforma líder de eventos en Latinoamérica, conectando personas a través de experiencias sociales y deportivas que transformen vidas.</p>
+        <div className="esencia">
+          <div className="esencia-intro">
+            <p className="esencia-frase">Somos el puente entre lo que <em>sueñas</em> y lo que <em>vives</em>.</p>
+            <div className="esencia-origen">
+              <p>Nacimos en Sogamoso, Boyacá, para que celebrar un momento especial y vivir una competencia sea igual de fácil.</p>
+              <span className="esencia-sello"><i className="ti ti-map-pin" aria-hidden="true" /> Hecho en Boyacá, Colombia</span>
+            </div>
           </div>
-          <div className="mv-card">
-            <div className="mv-icon mv-gold"><i className="ti ti-target" /></div>
-            <h3>Misión</h3>
-            <p>Crear y gestionar eventos de clase mundial con tecnología, pasión y atención al detalle, haciendo que cada momento sea único e inolvidable.</p>
-          </div>
-          <div className="mv-card">
-            <div className="mv-icon mv-teal"><i className="ti ti-heart" /></div>
-            <h3>Nuestros valores</h3>
-            <p>Excelencia, pasión, innovación y compromiso con cada cliente. Creemos que los grandes momentos merecen grandes experiencias.</p>
+
+          <div className="esencia-pilares">
+            <article className="esencia-pilar">
+              <span className="esencia-num">01</span>
+              <h3>Misión</h3>
+              <p>Crear y gestionar eventos sociales y deportivos con tecnología, pasión y atención al detalle, para que cada momento sea único e inolvidable.</p>
+            </article>
+            <article className="esencia-pilar">
+              <span className="esencia-num">02</span>
+              <h3>Visión</h3>
+              <p>Ser la plataforma de eventos de referencia en Colombia, conectando personas a través de experiencias que transformen vidas.</p>
+            </article>
+            <article className="esencia-pilar">
+              <span className="esencia-num">03</span>
+              <h3>Valores</h3>
+              <ul className="esencia-valores">
+                {VALORES.map(([icono, nombre, texto]) => (
+                  <li key={nombre}>
+                    <i className={`ti ${icono}`} aria-hidden="true" />
+                    <span><strong>{nombre}.</strong> {texto}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
           </div>
         </div>
       </section>

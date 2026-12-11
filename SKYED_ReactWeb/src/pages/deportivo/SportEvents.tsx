@@ -45,6 +45,12 @@ export default function SportEvents() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // Desde el inicio ("Elige tu disciplina") se llega con ?categoria=mtb.
+  useEffect(() => {
+    const categoria = searchParams.get('categoria');
+    if (categoria && EVENT_FILTERS.some((f) => f.value === categoria)) setFilter(categoria);
+  }, [searchParams]);
+
   useEffect(() => {
     eventoDeportivoService
       .disponibles()

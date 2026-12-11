@@ -526,3 +526,117 @@
   .mod-principal .reg-paso,
   .mod-principal .reg-aviso { animation: none; }
 }
+
+/* =========================================================
+   Recuperar contraseña (pages/principal/RecoverPage.tsx)
+   ========================================================= */
+.mod-principal .reg-card--recuperar .reg-cabecera { text-align: center; margin-bottom: 1.2rem; }
+.mod-principal .reg-icono-paso {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto .85rem;
+  border-radius: 18px;
+  color: #fff;
+  font-size: calc(1.65rem * var(--fs-scale, 1));
+  background: linear-gradient(135deg, var(--reg-a), var(--reg-b));
+  box-shadow: 0 14px 30px -14px rgba(79, 70, 229, .9);
+  animation: regIconoEntra .35s ease;
+}
+@keyframes regIconoEntra { from { transform: scale(.8) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Tres pasos: número arriba y nombre corto abajo, centrados. */
+.mod-principal .reg-pasos--tres { grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.mod-principal .reg-pasos--tres .reg-paso-item,
+.mod-principal .reg-pasos--tres .reg-paso-item:last-child {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: .35rem;
+  text-align: center;
+}
+.mod-principal .reg-pasos--tres .reg-paso-num { width: 32px; height: 32px; }
+.mod-principal .reg-pasos--tres .reg-paso-texto strong { font-size: calc(.78rem * var(--fs-scale, 1)); }
+
+.mod-principal .reg-correo-enviado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+  margin: 0 0 1.1rem;
+  padding: .65rem .85rem;
+  border-radius: 12px;
+  font-size: calc(.85rem * var(--fs-scale, 1));
+  color: var(--reg-texto);
+  background: color-mix(in srgb, var(--reg-a) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--reg-a) 30%, transparent);
+  word-break: break-all;
+}
+.mod-principal .reg-correo-enviado i { color: var(--reg-a); font-size: 1.1rem; }
+
+/* Casillas del código de 6 dígitos */
+.mod-principal .reg-codigo {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: .5rem;
+  margin-bottom: .45rem;
+}
+.mod-principal .reg .reg-codigo-casilla {
+  width: 100%;
+  height: 56px;
+  padding: 0;
+  text-align: center;
+  font-size: calc(1.45rem * var(--fs-scale, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px;
+  color: var(--reg-texto);
+  background: var(--reg-campo);
+  border: 1.5px solid var(--reg-borde-campo);
+  caret-color: var(--reg-a);
+  transition: border-color .2s, box-shadow .2s, transform .15s;
+}
+.mod-principal .reg .reg-codigo-casilla:focus {
+  outline: none;
+  border-color: var(--reg-a);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--reg-a) 20%, transparent);
+  transform: translateY(-1px);
+}
+.mod-principal .reg .reg-codigo-casilla.lleno {
+  border-color: color-mix(in srgb, var(--reg-b) 55%, var(--reg-borde-campo));
+}
+
+.mod-principal .reg-recuperar-acciones {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.mod-principal .reg-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .35rem .2rem;
+  border: 0;
+  background: none;
+  color: var(--reg-a);
+  font: inherit;
+  font-size: calc(.85rem * var(--fs-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.mod-principal .reg-enlace:hover:not(:disabled) { text-decoration: underline; }
+.mod-principal .reg-enlace:disabled { opacity: .6; cursor: wait; }
+.mod-principal .reg-enlace:focus-visible { outline: 2px solid var(--reg-a); outline-offset: 2px; border-radius: 6px; }
+.mod-principal .reg-ayuda-ok { color: #16a34a; font-weight: 600; display: flex; align-items: center; gap: .3rem; }
+.mod-principal.dark-mode .reg-ayuda-ok { color: #4ade80; }
+
+@media (max-width: 420px) {
+  .mod-principal .reg-codigo { gap: .35rem; }
+  .mod-principal .reg .reg-codigo-casilla { height: 48px; font-size: calc(1.2rem * var(--fs-scale, 1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mod-principal .reg-icono-paso { animation: none; }
+}

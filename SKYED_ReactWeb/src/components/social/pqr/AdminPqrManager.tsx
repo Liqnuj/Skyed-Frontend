@@ -16,6 +16,7 @@ import { PqrEstadoPill, PqrPlazoChip, PqrStepper, PqrTimeline } from './PqrTrack
 import ExportMenu from '../../shared/ExportMenu';
 import { Paginacion, paginar } from '../../shared/Paginacion';
 import type { Avisar } from '../../shared/Avisos';
+import { coincideBusqueda } from '../../../utils/busqueda';
 
 
 type Filtro = EstadoPqr | 'todas' | 'vencidas';
@@ -62,15 +63,11 @@ export default function AdminPqrManager({ pqrs, resumen, total, search, onChange
   };
 
   const visibles = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const lista = pqrs.filter((p) => {
       if (filtro === 'vencidas' && !p.vencida) return false;
       if (filtro !== 'todas' && filtro !== 'vencidas' && p.estado_pqr !== filtro) return false;
       if (tipo && p.tipo_pqr !== tipo) return false;
-      if (!q) return true;
-      return `${p.radicado} ${p.asunto_pqr} ${TIPO_LABEL[p.tipo_pqr]} ${nombreCompleto(p)} ${p.usuario?.correo_u ?? ''}`
-        .toLowerCase()
-        .includes(q);
+      return coincideBusqueda(`${p.radicado} ${p.asunto_pqr} ${TIPO_LABEL[p.tipo_pqr]} ${nombreCompleto(p)} ${p.usuario?.correo_u ?? ''} ${p.estado_pqr.replace('_', ' ')}`, search);
     });
     // Primero lo que corre contra el reloj, luego lo demás; las terminadas al final.
     const peso = (p: Pqr) => (esFinal(p.estado_pqr) ? 2 : p.vencida ? 0 : 1);
