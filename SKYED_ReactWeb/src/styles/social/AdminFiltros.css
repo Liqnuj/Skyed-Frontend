@@ -1,0 +1,158 @@
+/* ===== Filtros de tablas (agregar al final de styles/social/Admin.css) ===== */
+.admin-filtros-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin: 0 0 14px;
+}
+.admin-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.admin-filtro-etiqueta {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .65;
+}
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, .35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.admin-chip:hover { background: rgba(99, 102, 241, .1); }
+.admin-chip:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+.admin-chip.is-active {
+  background: rgba(99, 102, 241, .18);
+  border-color: #6366f1;
+  font-weight: 600;
+}
+.admin-chip-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, .22);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.admin-chip.is-active .admin-chip-count { background: #6366f1; color: #fff; }
+.admin-filtro-limpiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  opacity: .75;
+  cursor: pointer;
+}
+.admin-filtro-limpiar:hover { opacity: 1; }
+
+/* ===== Filtros de tablas ===== */
+.admin-filtros-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 26px;
+  margin: 0 0 16px;
+}
+.admin-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.admin-filtro-etiqueta {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .6;
+  margin-right: 2px;
+}
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 85, 247, .28);
+  background: rgba(255, 255, 255, .03);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.admin-chip:hover {
+  background: rgba(168, 85, 247, .14);
+  border-color: rgba(168, 85, 247, .55);
+}
+.admin-chip:focus-visible {
+  outline: 2px solid #c084fc;
+  outline-offset: 2px;
+}
+.admin-chip.is-active {
+  background: linear-gradient(135deg, #7e22ce, #a21caf);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(126, 34, 206, .4);
+}
+.admin-chip-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.admin-chip.is-active .admin-chip-count {
+  background: rgba(255, 255, 255, .25);
+}
+.admin-filtro-limpiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  opacity: .75;
+  cursor: pointer;
+}
+.admin-filtro-limpiar:hover { opacity: 1; }
+
+/* Modo claro: texto y bordes legibles sobre fondo blanco */
+.social-admin:not(.dark) .admin-chip {
+  border-color: rgba(126, 34, 206, .3);
+  background: #fff;
+}
+.social-admin:not(.dark) .admin-chip-count {
+  background: rgba(126, 34, 206, .1);
+}
+.social-admin:not(.dark) .admin-chip.is-active .admin-chip-count {
+  background: rgba(255, 255, 255, .25);
+}

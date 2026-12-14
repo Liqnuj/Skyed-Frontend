@@ -1084,7 +1084,7 @@ function ReservaDetalle({ reserva, onClose, onRenombrar, onCancelar }: ReservaDe
                 <input
                   type="text"
                   value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
+                  onChange={(e) => setNombre(soloLetras(e.target.value, 80))}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
                       e.stopPropagation();
@@ -2223,7 +2223,7 @@ function PerfilPanel() {
 }
 
 /** Solo letras (con tildes y ñ) y espacios, igual que el registro. */
-const soloLetras = (valor: string) => valor.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '').slice(0, 50);
+const soloLetras = (valor: string, max = 50) => valor.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '').slice(0, max);
 const soloNumeros = (valor: string) => valor.replace(/\D/g, '').slice(0, 15);
 
 function AjustesForm({

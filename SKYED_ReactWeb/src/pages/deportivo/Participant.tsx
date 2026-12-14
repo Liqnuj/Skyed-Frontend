@@ -12,7 +12,7 @@ import { useBloquearScroll } from '../../hooks/useBloquearScroll';
 import ParticipantePqr from '../../components/deportivo/pqr/ParticipantePqr';
 import { apiFetch } from '../../services/api';
 import { prepararImagen } from '../../utils/prepararImagen';
-import { errorContrasena } from '../../utils/validaciones';
+import { errorContrasena, soloLetras } from '../../utils/validaciones';
 import { validarFormularioDeportivo } from '../../utils/validarFormularioDeportivo';
 import '../../styles/deportivo/participante.css';
 import '../../styles/shared/nosotrosMotion.css';
@@ -2532,14 +2532,14 @@ function AjustesTab() {
                     <label htmlFor="d-nombre">Nombre</label>
                     <div className="perfil-campo">
                       <i className="ti ti-user" aria-hidden="true" />
-                      <input id="d-nombre" type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+                      <input id="d-nombre" type="text" value={nombre} onChange={(e) => setNombre(soloLetras(e.target.value, 50))} required />
                     </div>
                   </div>
                   <div className="part-form-group">
                     <label htmlFor="d-apellido">Apellido</label>
                     <div className="perfil-campo">
                       <i className="ti ti-user" aria-hidden="true" />
-                      <input id="d-apellido" type="text" value={apellido} onChange={(e) => setApellido(e.target.value)} required />
+                      <input id="d-apellido" type="text" value={apellido} onChange={(e) => setApellido(soloLetras(e.target.value, 50))} required />
                     </div>
                   </div>
                   <div className="part-form-group">

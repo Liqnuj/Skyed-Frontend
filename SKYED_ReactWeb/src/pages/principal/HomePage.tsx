@@ -185,7 +185,7 @@ export default function HomePage() {
               <span className="mundos-cab-nombre">SkyedSocial</span>
               <strong>Celebraciones a tu medida</strong>
               <span className="mundos-cab-texto">Bodas, quinceañeras, cumpleaños y eventos corporativos.</span>
-              <span className="mundos-cab-entrar">Entrar <i className="ti ti-arrow-right" aria-hidden="true" /></span>
+              {/* <span className="mundos-cab-entrar">Entrar <i className="ti ti-arrow-right" aria-hidden="true" /></span> */}
             </a>
 
             <span className="mundos-orbe" aria-hidden="true"><span>SKY<em>ED</em></span></span>
@@ -195,7 +195,7 @@ export default function HomePage() {
               <span className="mundos-cab-nombre">SKYED Deportivo</span>
               <strong>Ciclismo por Boyacá</strong>
               <span className="mundos-cab-texto">Ruta, MTB y gravel: inscríbete, paga y recibe tu QR.</span>
-              <span className="mundos-cab-entrar">Entrar <i className="ti ti-arrow-right" aria-hidden="true" /></span>
+              {/* <span className="mundos-cab-entrar">Entrar <i className="ti ti-arrow-right" aria-hidden="true" /></span> */}
             </a>
           </div>
 
@@ -273,7 +273,7 @@ export default function HomePage() {
       <section className="quote-section">
         <span className="quote-mark">"</span>
         <p className="quote-text">Cada evento que organizamos es una historia que alguien contará por el resto de su vida. Eso es lo que nos mueve cada día.</p>
-        <p className="quote-author">— Equipo SKYED Universe · Colombia</p>
+        <p className="quote-author">— Equipo SKYED -</p>
       </section>
 
       {/* ===== CTA ===== */}

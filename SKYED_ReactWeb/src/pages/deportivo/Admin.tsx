@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { coincideBusqueda } from "../../utils/busqueda";
+import { soloLetras } from "../../utils/validaciones";
 import jsQR from "jsqr";
 import ReportesPersonalizadosDeportivo from "../../components/deportivo/ReportesPersonalizadosDeportivo";
 
@@ -2298,7 +2299,7 @@ function EventoModal({ item, kits, eventos, onClose, onSave, notify, onKitCreado
     <form ref={formularioRef} className="modal-form" onSubmit={submit} noValidate>
       <div className="form-grid">
         <Field label="Nombre">
-          <input required maxLength={120} value={form.nombre_e} onChange={e => set("nombre_e", capitalizeFirst(sanitizeText(e.target.value, 120)))} placeholder="Ej. Vuelta al Lago de Tota" />
+          <input required maxLength={120} value={form.nombre_e} onChange={e => set("nombre_e", capitalizeFirst(soloLetras(e.target.value, 120)))} placeholder="Ej. Vuelta al Lago de Tota" />
           <small className="field-hint">{form.nombre_e.length}/120 caracteres</small>
         </Field>
 
@@ -2619,7 +2620,7 @@ function CategoriasModal({ evento, onClose, notify, confirmar, permitirEditar, p
     {permitirEditar && <form className="modal-form" onSubmit={agregar} noValidate>
       <div className="form-grid">
         <Field label="Nombre de la categoría">
-          <input required maxLength={50} value={form.nombre_cc} onChange={e => set("nombre_cc", capitalizeFirst(sanitizeText(e.target.value, 50)))} placeholder="Ej. Élite, Master A, Juvenil" />
+          <input required maxLength={50} value={form.nombre_cc} onChange={e => set("nombre_cc", capitalizeFirst(soloLetras(e.target.value, 50)))} placeholder="Ej. Élite Master" />
         </Field>
         <Field label="Género">
           <select value={form.genero_cc} onChange={e => set("genero_cc", e.target.value)}>
@@ -3737,7 +3738,7 @@ function KitModal({ item, eventos, onClose, onSave, notify, desdeEvento = false,
     <form className="modal-form" onSubmit={submit} noValidate>
       <div className="form-grid">
         <Field label="Nombre">
-          <input required={esNuevo} maxLength={45} value={form.nombre_k} onChange={e => set("nombre_k", capitalizeFirst(sanitizeText(e.target.value, 45)))} placeholder="Ej. Kit Gran Fondo 2026" />
+          <input required={esNuevo} maxLength={45} value={form.nombre_k} onChange={e => set("nombre_k", capitalizeFirst(soloLetras(e.target.value, 45)))} placeholder="Ej. Kit Gran Fondo" />
         </Field>
         <Field label="Precio del kit (COP)">
           <input required={esNuevo} type="number" min="0" inputMode="numeric" value={form.precio_k} onChange={e => set("precio_k", sanitizeInteger(e.target.value, 8))} placeholder="Ej. 45000" />
