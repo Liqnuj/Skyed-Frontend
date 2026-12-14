@@ -11,6 +11,7 @@ import { limpiarCampoValidacion, validarFormularioDeportivo } from "../../utils/
 import { DRAFT_PREFIX, capitalizeFirst, clearDraft, usePersistentState } from "../../utils/borradorFormulario";
 import "../../styles/deportivo/PatrocinadorOpciones.css";
 import { coincideBusqueda } from "../../utils/busqueda";
+import { soloLetras } from "../../utils/validaciones";
 
 const MAX_GPX_MB = 5;
 
@@ -106,12 +107,55 @@ export async function listarTodo<T>(ruta: string): Promise<T[]> {
   return paginas.flat();
 }
 
+/** Filas por página en las tablas del panel. */
+const POR_PAGINA = 10;
+
+/** Botones de paginación: Anterior, números de página y Siguiente. No se muestra si todo cabe en una página. */
+function Paginador({ actual, ultima, total, onCambiar }: {
+  actual: number;
+  ultima: number;
+  total: number;
+  onCambiar: (pagina: number) => void;
+}) {
+  if (ultima <= 1) return null;
+  const desde = (actual - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(actual * POR_PAGINA, total);
+
+  // Ventana de números alrededor de la página actual, con la primera y la última siempre visibles.
+  const numeros: Array<number | "…"> = [];
+  for (let n = 1; n <= ultima; n++) {
+    if (n === 1 || n === ultima || Math.abs(n - actual) <= 1) numeros.push(n);
+    else if (numeros[numeros.length - 1] !== "…") numeros.push("…");
+  }
+
+  return (
+    <div role="navigation" aria-label="Paginación" className="adp-barra">
+      <button type="button" className="secondary-btn" disabled={actual <= 1} style={actual <= 1 ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual - 1)}>Anterior</button>
+      {numeros.map((n, i) => n === "…"
+        ? <span key={`p${i}`} className="adp-puntos" aria-hidden="true">…</span>
+        : (
+          <button
+            key={n}
+            type="button"
+            className={n === actual ? "primary-btn" : "secondary-btn"}
+            aria-current={n === actual ? "page" : undefined}
+            aria-label={`Ir a la página ${n}`}
+            onClick={() => onCambiar(n)}
+          >{n}</button>
+        ))}
+      <button type="button" className="secondary-btn" disabled={actual >= ultima} style={actual >= ultima ? { visibility: "hidden" } : undefined} onClick={() => onCambiar(actual + 1)}>Siguiente</button>
+      <span className="adp-resumen">Mostrando {desde}–{hasta} de {total}</span>
+    </div>
+  );
+}
+
 function TableSection({
   title,
   action,
   onAction,
   toolbar,
   exportar,
+  pie,
   children,
 }: {
   title: string;
@@ -119,6 +163,7 @@ function TableSection({
   onAction?: () => void;
   toolbar?: ReactNode;
   exportar?: ReactNode;
+  pie?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -142,6 +187,7 @@ function TableSection({
           <table className="admin-table">{children}</table>
         </div>
       </div>
+      {pie}
     </section>
   );
 }
@@ -416,7 +462,7 @@ export function PatrocinadorForm({
       <form className="modal-form" onSubmit={submit} noValidate>
         <div className="form-grid">
           <Campo label="Nombre">
-            <input required maxLength={100} value={form.nombre_p} onChange={(e) => set("nombre_p", capitalizeFirst(e.target.value))} />
+            <input required maxLength={100} value={form.nombre_p} onChange={(e) => set("nombre_p", capitalizeFirst(soloLetras(e.target.value, 100)))} />
           </Campo>
           <Campo label="Estado">
             <select required value={form.estado_p} onChange={(e) => set("estado_p", e.target.value)}>
@@ -680,7 +726,7 @@ export function RutaForm({
       <form className="modal-form" onSubmit={submit} noValidate>
         <div className="form-grid">
           <Campo label="Nombre">
-            <input required maxLength={100} value={form.nombre_re} onChange={(e) => set("nombre_re", capitalizeFirst(e.target.value))} />
+            <input required maxLength={100} value={form.nombre_re} onChange={(e) => set("nombre_re", capitalizeFirst(soloLetras(e.target.value, 100)))} />
           </Campo>
           <Campo label="Evento asociado (opcional)">
             <select value={form.id_e} onChange={(e) => set("id_e", e.target.value)}>
@@ -819,7 +865,7 @@ export function EstacionForm({
             </select>
           </Campo>
           <Campo label="Nombre">
-            <input required maxLength={100} value={form.nombre_est} onChange={(e) => set("nombre_est", capitalizeFirst(e.target.value))} />
+            <input required maxLength={100} value={form.nombre_est} onChange={(e) => set("nombre_est", capitalizeFirst(soloLetras(e.target.value, 100)))} />
           </Campo>
           <Campo label="Tipo">
             <select required value={form.tipo_est} onChange={(e) => set("tipo_est", e.target.value)}>
@@ -887,6 +933,7 @@ export default function AdminCatalogos({
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
   const [recarga, setRecarga] = useState(0);
+  const [pagina, setPagina] = useState(1);
   const [verGpx, setVerGpx] = useState<{ gpx: string; nombre: string } | null>(null);
   // Qué ruta tiene asignada cada evento (un evento solo puede tener una).
   const [rutaPorEvento, setRutaPorEvento] = useState<Record<string, RutaEvento>>({});
@@ -981,7 +1028,7 @@ export default function AdminCatalogos({
         (!filtroEventoPatrocinador || String(a.id_e) === filtroEventoPatrocinador)
         && (!filtroNivelPatrocinador || a.pivot?.nivel === filtroNivelPatrocinador)
         && (!filtroTipoPatrocinador || tiposDePivot(a.pivot?.tipos_aporte).includes(filtroTipoPatrocinador)));
-    }),
+    }).sort((a, b) => b.id_p - a.id_p), // los más recientes primero
     [patrocinadores, q, filtroEventoPatrocinador, filtroNivelPatrocinador, filtroTipoPatrocinador, filtroEstadoPatrocinador],
   );
   const hayFiltrosPatrocinador = !!(filtroEventoPatrocinador || filtroNivelPatrocinador || filtroTipoPatrocinador || filtroEstadoPatrocinador);
@@ -999,6 +1046,23 @@ export default function AdminCatalogos({
     () => estaciones.filter((e) => !q || coincideBusqueda(`${e.nombre_est ?? ""} ${e.tipo_est} ${e.kilometro_est ?? ""} ${e.estado_est ?? ""} ${e.descripcion_pest ?? ""}`, search)),
     [estaciones, q],
   );
+
+  /** Corta una lista en páginas de POR_PAGINA filas y devuelve la que se está viendo. */
+  const paginar = <T,>(lista: T[]) => {
+    const ultima = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+    const actual = Math.min(Math.max(1, pagina), ultima);
+    const desde = (actual - 1) * POR_PAGINA;
+    return { items: lista.slice(desde, desde + POR_PAGINA), actual, ultima, total: lista.length };
+  };
+  const pagPatrocinadores = paginar(visiblesPatrocinadores);
+  const pagRutas = paginar(visiblesRutas);
+  const pagEstaciones = paginar(visiblesEstaciones);
+
+  // Al buscar, filtrar o cambiar de evento se vuelve a la primera página.
+  useEffect(() => { setPagina(1); }, [
+    seccion, search, eventoId,
+    filtroEventoPatrocinador, filtroNivelPatrocinador, filtroTipoPatrocinador, filtroEstadoPatrocinador,
+  ]);
 
   const completarAccion = async (
     url: string,
@@ -1187,10 +1251,11 @@ export default function AdminCatalogos({
           action={puedeEditar ? "Nuevo patrocinador" : undefined}
           onAction={() => setModal({ tipo: "patrocinador" })}
           toolbar={toolbarPatrocinadores}
+          pie={<Paginador actual={pagPatrocinadores.actual} ultima={pagPatrocinadores.ultima} total={pagPatrocinadores.total} onCambiar={setPagina} />}
         >
           <thead><tr><th>Logo</th><th>Patrocinador</th><th>Contacto</th><th>Eventos</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
-            {cargando ? <tr><td colSpan={7}>Cargando patrocinadores…</td></tr> : visiblesPatrocinadores.map((p) => (
+            {cargando ? <tr><td colSpan={7}>Cargando patrocinadores…</td></tr> : pagPatrocinadores.items.map((p) => (
               <tr key={p.id_p}>
                 <td>{p.logo_p ? <img className="admin-thumb" src={p.logo_p} alt={`Logo de ${p.nombre_p}`} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : "—"}</td>
                 <td><strong>{p.nombre_p}</strong>{p.pagina_web_p && <small style={{ display: "block" }}>{p.pagina_web_p}</small>}</td>
@@ -1234,10 +1299,11 @@ export default function AdminCatalogos({
             setModal({ tipo: "ruta" });
           }}
           toolbar={toolbar}
+          pie={<Paginador actual={pagRutas.actual} ultima={pagRutas.ultima} total={pagRutas.total} onCambiar={setPagina} />}
         >
           <thead><tr><th>Nombre</th><th>Distancia</th><th>Desnivel</th><th>GPX</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
-            {cargando ? <tr><td colSpan={6}>Cargando rutas…</td></tr> : visiblesRutas.map((r) => (
+            {cargando ? <tr><td colSpan={6}>Cargando rutas…</td></tr> : pagRutas.items.map((r) => (
               <tr key={r.id_re}>
                 <td><strong>{r.nombre_re}</strong>{r.descripcion_re && <small style={{ display: "block" }}>{r.descripcion_re}</small>}</td>
                 <td>{r.distancia_re ?? "—"}</td>
@@ -1269,10 +1335,11 @@ export default function AdminCatalogos({
           action={puedeEditar ? "Nueva estación" : undefined}
           onAction={() => setModal({ tipo: "estacion" })}
           toolbar={toolbar}
+          pie={<Paginador actual={pagEstaciones.actual} ultima={pagEstaciones.ultima} total={pagEstaciones.total} onCambiar={setPagina} />}
         >
           <thead><tr><th>Nombre</th><th>Tipo</th><th>Kilómetro</th><th>Coordenadas</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
-            {cargando ? <tr><td colSpan={7}>Cargando estaciones…</td></tr> : visiblesEstaciones.map((e) => (
+            {cargando ? <tr><td colSpan={7}>Cargando estaciones…</td></tr> : pagEstaciones.items.map((e) => (
               <tr key={e.id_est}>
                 <td><strong>{e.nombre_est ?? "—"}</strong></td>
                 <td>{humanizar(e.tipo_est)}</td>

@@ -5,6 +5,7 @@ import type { CategoriaAdmin, DatosCategoria, ModuloContenido, OpcionesAyuda } f
 import Modal from './Modal';
 import { mensajeDeError } from './tipos';
 import type { Avisar, Confirmar } from './tipos';
+import { soloLetras } from '../../../utils/validaciones';
 
 const MODULO: Record<ModuloContenido, string> = { general: 'General', social: 'Social', deportivo: 'Deportivo' };
 const ICONOS = [
@@ -235,7 +236,7 @@ function CategoriaFormulario({
           <div className="ay-adm-form-grid">
             <div className="ay-adm-campo ay-adm-campo--completo">
               <label htmlFor="ay-c-nombre">Nombre *</label>
-              <input id="ay-c-nombre" required maxLength={100} value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
+              <input id="ay-c-nombre" required maxLength={100} value={f.nombre} onChange={(e) => setF({ ...f, nombre: soloLetras(e.target.value, 100) })} />
             </div>
 
             <div className="ay-adm-campo">

@@ -112,14 +112,11 @@ export function errorFechaNacimiento(fecha: string, edadMinima = 10): string | n
 ================================================================ */
 
 /**
- * Nombre / apellido: letras (con tildes y ñ), espacios, guiones y apóstrofes.
- * Es el `sanitizeName` del panel, ahora compartido. Nota: el filtro global de
- * `seguridadTexto.ts` ya quita el apóstrofe al escribir; se acepta aquí para
- * que el backend y el frontend digan lo mismo si algún día se relaja.
+ * Nombre / apellido: solo letras (con tildes y ñ) y espacios.
  */
 export const sanitizeName = (value: string, maxLength = 50) =>
   value
-    .replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü\s'’-]/g, '')
+    .replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]/g, '')
     .replace(/^\s+/, '')
     .replace(/\s{2,}/g, ' ')
     .slice(0, maxLength);

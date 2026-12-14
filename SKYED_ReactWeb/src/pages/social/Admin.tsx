@@ -71,6 +71,7 @@ import { usePermisos } from "../../context/PermisosContext";
 import { primeraSeccionPermitida } from "../../types/permisos";
 import "../../styles/social/Admin.css";
 import "../../styles/shared/accesibilidadAdmin.css";
+import "../../styles/social/AdminFiltros.css";
 
 type Section =
   | "inicio"
@@ -467,6 +468,7 @@ function SectionTable({
   action,
   onAction,
   exportar,
+  filtros,
   pie,
   children,
 }: {
@@ -474,6 +476,7 @@ function SectionTable({
   action?: string;
   onAction?: () => void;
   exportar?: React.ReactNode;
+  filtros?: React.ReactNode;
   pie?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -495,6 +498,7 @@ function SectionTable({
         )}
       </div>
 
+      {filtros}
 
       <div className="admin-card table-card">
         <div className="table-scroll">
@@ -525,6 +529,49 @@ const FILTROS_FECHA: ExportFiltro[] = [
   { clave: "fecha_desde", etiqueta: "Desde", tipo: "fecha" },
   { clave: "fecha_hasta", etiqueta: "Hasta", tipo: "fecha" },
 ];
+
+/* ---------- Filtros de la vista (además del buscador) ---------- */
+type OpcionFiltro = { value: string; label: string; count?: number };
+
+/** Grupo de botones para filtrar la tabla (Todos / Activos / Inactivos...). */
+function FiltroChips({ etiqueta, valor, opciones, onChange }: {
+  etiqueta: string;
+  valor: string;
+  opciones: OpcionFiltro[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="admin-filtro" role="group" aria-label={`Filtrar por ${etiqueta.toLowerCase()}`}>
+      <span className="admin-filtro-etiqueta">{etiqueta}</span>
+      {opciones.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className={`admin-chip${valor === o.value ? " is-active" : ""}`}
+          aria-pressed={valor === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+          {o.count !== undefined && <span className="admin-chip-count">{o.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Contenedor de la barra de filtros con el botón "Limpiar filtros". */
+function BarraFiltros({ hayActivos, onLimpiar, children }: { hayActivos: boolean; onLimpiar: () => void; children: React.ReactNode }) {
+  return (
+    <div className="admin-filtros-bar">
+      {children}
+      {hayActivos && (
+        <button type="button" className="admin-filtro-limpiar" title="Quitar todos los filtros" onClick={onLimpiar}>
+          <X size={14} /> Limpiar filtros
+        </button>
+      )}
+    </div>
+  );
+}
 
 function AdminFotoMenu({
   fotoUrl,
@@ -739,9 +786,24 @@ function AdminPage() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
+  // Filtros de las tablas (se combinan con el buscador).
+  const [filtroEstadoEvento, setFiltroEstadoEvento] = useState("todos");   // todos | activo | inactivo
+  const [filtroFechaEvento, setFiltroFechaEvento] = useState("todas");     // todas | proximos | pasados
+  const [filtroEstadoUsuario, setFiltroEstadoUsuario] = useState("todos"); // todos | activo | inactivo
+  const [filtroCapacidadLugar, setFiltroCapacidadLugar] = useState("todas"); // todas | hasta200 | 201a300 | mas300
+  const [filtroFotoLugar, setFiltroFotoLugar] = useState("todas");           // todas | con | sin
+  const [filtroAmbientesServicio, setFiltroAmbientesServicio] = useState("todos"); // todos | con | sin
+  const limpiarFiltros = () => {
+    setFiltroCapacidadLugar("todas");
+    setFiltroFotoLugar("todas");
+    setFiltroAmbientesServicio("todos");
+    setFiltroEstadoEvento("todos");
+    setFiltroFechaEvento("todas");
+    setFiltroEstadoUsuario("todos");
+  };
   const [pagina, setPagina] = useState(1);
-  // Al buscar o cambiar de sección se vuelve a la página 1.
-  useEffect(() => { setPagina(1); }, [search, section]);
+  // Al buscar, filtrar o cambiar de sección se vuelve a la página 1.
+  useEffect(() => { setPagina(1); }, [search, section, filtroEstadoEvento, filtroFechaEvento, filtroEstadoUsuario, filtroCapacidadLugar, filtroFotoLugar, filtroAmbientesServicio]);
   // Avisos arriba a la derecha (verde si salió bien, rojo si no)
   const { avisar: notify, avisos } = useAvisos();
   const [loading, setLoading] = useState(true); // true desde el inicio: sin "flash" de tarjetas en cero
@@ -907,6 +969,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setSection(next);
     setReservaAbierta(null);
     setSearch("");
+    limpiarFiltros();
     setMobileOpen(false);
   };
 
@@ -933,21 +996,38 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
   // Sin tildes ni mayúsculas y con las palabras en cualquier orden (utils/busqueda.ts).
   const filtered = (text: string) => coincideBusqueda(text, search);
 
+  const capacidadLugar = (a: Ambiente) => Number(a.capacidad_a) || 0;
+  const coincideCapacidad = (a: Ambiente, f: string) =>
+    f === "todas" ||
+    (f === "hasta200" && capacidadLugar(a) <= 200) ||
+    (f === "201a300" && capacidadLugar(a) > 200 && capacidadLugar(a) <= 300) ||
+    (f === "mas300" && capacidadLugar(a) > 300);
   const visibleAmbientes = ambientes.filter((a) =>
+    coincideCapacidad(a, filtroCapacidadLugar) &&
+    (filtroFotoLugar === "todas" || (filtroFotoLugar === "con") === !!a.imagen_principal_a) &&
     filtered(`${a.nombre_a} ${a.descripcion_a ?? ""}`)
   );
   const visibleServicios = servicios.filter((s) =>
+    (filtroAmbientesServicio === "todos" || (filtroAmbientesServicio === "con") === ((s.ambientes?.length ?? 0) > 0)) &&
     filtered(`${s.nombre ?? s.nombre_s ?? ""} ${s.descripcion ?? s.descripcion_s ?? ""}`)
   );
-  const visibleEventos = eventos.filter((e) =>
-    filtered(`#${e.id_er} ${e.nombre_er} ${e.descripcion_er ?? ""} ${e.estado_er} ${(e.fecha_er ?? "").slice(0, 10)} ${e.ambiente?.nombre_a ?? ""}`)
-  );
+  const hoyISO = new Date().toLocaleDateString("en-CA");
+  const visibleEventos = eventos.filter((e) => {
+    if (filtroEstadoEvento !== "todos" && e.estado_er !== filtroEstadoEvento) return false;
+    const dia = (e.fecha_er ?? "").slice(0, 10);
+    if (filtroFechaEvento === "proximos" && !(dia && dia >= hoyISO)) return false;
+    if (filtroFechaEvento === "pasados" && !(dia && dia < hoyISO)) return false;
+    return filtered(`#${e.id_er} ${e.nombre_er} ${e.descripcion_er ?? ""} ${e.estado_er} ${dia} ${e.ambiente?.nombre_a ?? ""}`);
+  });
   const visibleReservas = reservas.filter((r) =>
     filtered(`${r.id_rese} ${r.fecha_evento_rese} ${r.estado_rese}`)
   );
   // Solo los usuarios del módulo social (igual que el panel deportivo con los suyos).
   const usersModulo = users.filter((u) => perteneceAlModulo(u, "social"));
-  const visibleUsers = usersModulo.filter((u) => filtered(`${u.nombre_u} ${u.apellido_u ?? ""} ${u.correo_u}`));
+  const visibleUsers = usersModulo.filter((u) =>
+    (filtroEstadoUsuario === "todos" || (u.estado_u ?? "activo") === filtroEstadoUsuario) &&
+    filtered(`${u.nombre_u} ${u.apellido_u ?? ""} ${u.correo_u}`)
+  );
 
   const pagAmbientes = paginar(visibleAmbientes, pagina);
   const pagServicios = paginar(visibleServicios, pagina);
@@ -1389,6 +1469,34 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
             action={puedeEditar("lugares") ? "Nuevo Lugar" : undefined}
             onAction={() => { setEditing(null); setModal("ambiente"); }}
             exportar={<ExportMenu ruta="social/ambientes" archivo="skyed-social-ambientes" params={{ q: search }} onMensaje={notify} />}
+            filtros={
+              <BarraFiltros
+                hayActivos={filtroCapacidadLugar !== "todas" || filtroFotoLugar !== "todas"}
+                onLimpiar={limpiarFiltros}
+              >
+                <FiltroChips
+                  etiqueta="Capacidad"
+                  valor={filtroCapacidadLugar}
+                  onChange={setFiltroCapacidadLugar}
+                  opciones={[
+                    { value: "todas", label: "Todas", count: ambientes.length },
+                    { value: "hasta200", label: "Hasta 200", count: ambientes.filter((a) => coincideCapacidad(a, "hasta200")).length },
+                    { value: "201a300", label: "201 a 300", count: ambientes.filter((a) => coincideCapacidad(a, "201a300")).length },
+                    { value: "mas300", label: "Más de 300", count: ambientes.filter((a) => coincideCapacidad(a, "mas300")).length },
+                  ]}
+                />
+                <FiltroChips
+                  etiqueta="Foto"
+                  valor={filtroFotoLugar}
+                  onChange={setFiltroFotoLugar}
+                  opciones={[
+                    { value: "todas", label: "Todas" },
+                    { value: "con", label: "Con foto", count: ambientes.filter((a) => !!a.imagen_principal_a).length },
+                    { value: "sin", label: "Sin foto", count: ambientes.filter((a) => !a.imagen_principal_a).length },
+                  ]}
+                />
+              </BarraFiltros>
+            }
             pie={<Paginacion pag={pagAmbientes} onCambiar={setPagina} />}
           >
 
@@ -1409,7 +1517,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
                   </div></td>
                 </tr>
               ))}
-              {!visibleAmbientes.length && <tr><td colSpan={6}>No hay ambientes.</td></tr>}
+              {!visibleAmbientes.length && <tr><td colSpan={6}>{ambientes.length ? "Ningún lugar coincide con la búsqueda o los filtros." : "No hay ambientes."}</td></tr>}
             </tbody>
           </SectionTable>
         )}
@@ -1420,6 +1528,20 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
             action={puedeEditar("servicios") ? "Nuevo servicio" : undefined}
             onAction={() => { setEditing(null); setModal("servicio"); }}
             exportar={<ExportMenu ruta="social/servicios" archivo="skyed-social-servicios" params={{ q: search }} onMensaje={notify} />}
+            filtros={
+              <BarraFiltros hayActivos={filtroAmbientesServicio !== "todos"} onLimpiar={limpiarFiltros}>
+                <FiltroChips
+                  etiqueta="Ambientes"
+                  valor={filtroAmbientesServicio}
+                  onChange={setFiltroAmbientesServicio}
+                  opciones={[
+                    { value: "todos", label: "Todos", count: servicios.length },
+                    { value: "con", label: "Con ambientes", count: servicios.filter((s) => (s.ambientes?.length ?? 0) > 0).length },
+                    { value: "sin", label: "Sin ambientes", count: servicios.filter((s) => !(s.ambientes?.length ?? 0)).length },
+                  ]}
+                />
+              </BarraFiltros>
+            }
             pie={<Paginacion pag={pagServicios} onCambiar={setPagina} />}
           >
             <thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>Ambientes</th><th>Acciones</th></tr></thead>
@@ -1437,7 +1559,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
                   </div></td>
                 </tr>;
               })}
-              {!visibleServicios.length && <tr><td colSpan={5}>No hay servicios.</td></tr>}
+              {!visibleServicios.length && <tr><td colSpan={5}>{servicios.length ? "Ningún servicio coincide con la búsqueda o los filtros." : "No hay servicios."}</td></tr>}
             </tbody>
           </SectionTable>
         )}
@@ -1448,6 +1570,33 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
             action={puedeEditar("eventos") ? "Nuevo evento" : undefined}
             onAction={() => { setEditing(null); setModal("evento"); }}
             exportar={<ExportMenu ruta="social/eventos" archivo="skyed-social-eventos" params={{ q: search }} filtros={[FILTRO_ESTADO_EVENTO, ...FILTROS_FECHA]} onMensaje={notify} />}
+            filtros={
+              <BarraFiltros
+                hayActivos={filtroEstadoEvento !== "todos" || filtroFechaEvento !== "todas"}
+                onLimpiar={limpiarFiltros}
+              >
+                <FiltroChips
+                  etiqueta="Estado"
+                  valor={filtroEstadoEvento}
+                  onChange={setFiltroEstadoEvento}
+                  opciones={[
+                    { value: "todos", label: "Todos", count: eventos.length },
+                    { value: "activo", label: "Activos", count: eventos.filter((e) => e.estado_er === "activo").length },
+                    { value: "inactivo", label: "Inactivos", count: eventos.filter((e) => e.estado_er === "inactivo").length },
+                  ]}
+                />
+                <FiltroChips
+                  etiqueta="Fecha"
+                  valor={filtroFechaEvento}
+                  onChange={setFiltroFechaEvento}
+                  opciones={[
+                    { value: "todas", label: "Todas" },
+                    { value: "proximos", label: "Próximos" },
+                    { value: "pasados", label: "Pasados" },
+                  ]}
+                />
+              </BarraFiltros>
+            }
             pie={<Paginacion pag={pagEventos} onCambiar={setPagina} />}
           >
             <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>Fecha</th><th>Reservas</th><th>Ingresos</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -1476,7 +1625,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
                   </tr>
                 );
               })}
-              {!visibleEventos.length && <tr><td colSpan={8}>No hay eventos sociales.</td></tr>}
+              {!visibleEventos.length && <tr><td colSpan={8}>{eventos.length ? "Ningún evento coincide con la búsqueda o los filtros." : "No hay eventos sociales."}</td></tr>}
             </tbody>
           </SectionTable>
         )}
@@ -1546,9 +1695,23 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
 <SectionTable
             title="Usuarios registrados"
             exportar={<ExportMenu ruta="social/usuarios" archivo="skyed-social-usuarios" params={{ q: search }} filtros={[FILTRO_ESTADO_USUARIO]} onMensaje={notify} />}
-          
+
             action={puedeEditar("usuarios") ? "Nuevo usuario" : undefined}
             onAction={() => { setEditing(null); setModal("usuario"); }}
+            filtros={
+              <BarraFiltros hayActivos={filtroEstadoUsuario !== "todos"} onLimpiar={limpiarFiltros}>
+                <FiltroChips
+                  etiqueta="Estado"
+                  valor={filtroEstadoUsuario}
+                  onChange={setFiltroEstadoUsuario}
+                  opciones={[
+                    { value: "todos", label: "Todos", count: usersModulo.length },
+                    { value: "activo", label: "Activos", count: usersModulo.filter((u) => (u.estado_u ?? "activo") === "activo").length },
+                    { value: "inactivo", label: "Inactivos", count: usersModulo.filter((u) => (u.estado_u ?? "activo") === "inactivo").length },
+                  ]}
+                />
+              </BarraFiltros>
+            }
             pie={<Paginacion pag={pagUsers} onCambiar={setPagina} />}
           >
             <thead><tr><th>ID</th><th>Usuario</th><th>Roles</th><th>Estado</th>{puedeEditar("usuarios") && <th>Acciones</th>}</tr></thead>
@@ -1580,7 +1743,7 @@ const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
                 </tr>
               ))}
               {!usersModulo.length && <tr><td colSpan={puedeEditar("usuarios") ? 5 : 4}>No hay usuarios del módulo social.</td></tr>}
-              {!!usersModulo.length && !visibleUsers.length && <tr><td colSpan={puedeEditar("usuarios") ? 5 : 4}>Ningún usuario coincide con la búsqueda.</td></tr>}
+              {!!usersModulo.length && !visibleUsers.length && <tr><td colSpan={puedeEditar("usuarios") ? 5 : 4}>Ningún usuario coincide con la búsqueda o los filtros.</td></tr>}
             </tbody>
           </SectionTable>
         )}
